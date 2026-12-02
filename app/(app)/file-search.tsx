@@ -5,7 +5,7 @@ import * as Sharing from "expo-sharing";
 import { File as LocalFile } from "expo-file-system";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { BrandMark } from "@/ui/components";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 import { downloadPersonalFile } from "@/files/download";
 import { searchPersonalFiles, type PersonalFile } from "@/files/api";
@@ -46,7 +46,7 @@ export default function FileSearchScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} style={styles.screen}>
-      <View style={styles.header}><View><Text style={styles.kicker}>YOUR LIBRARY</Text><Text style={styles.title}>Search files</Text></View><BrandMark /></View>
+      <PageHeader title="Search files" fallbackHref="/(app)/files" />
       <TextInput
         accessibilityLabel="Search files and folders"
         autoCapitalize="none"
@@ -87,7 +87,6 @@ export default function FileSearchScreen() {
           ))}
         </View>
       ) : null}
-      <Link href="/(app)/files" asChild><Pressable style={styles.back}><Text style={styles.backText}>Back to files</Text></Pressable></Link>
     </ScrollView>
   );
 }
@@ -106,8 +105,8 @@ const styles = StyleSheet.create({
   input: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, color: colors.ink, fontSize: 15 },
   info: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   error: { color: colors.red, fontSize: 13, textAlign: "center" },
-  list: { gap: 9 },
-  row: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  list: { gap: 0 },
+  row: { backgroundColor: "transparent", borderColor: colors.line, borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: 0, paddingHorizontal: 0, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { color: colors.green, fontSize: 20 },
   copy: { flex: 1, gap: 4 },
   name: { color: colors.ink, fontSize: 14, fontWeight: "700" },

@@ -16,6 +16,7 @@ import {
 } from "@/reminders/api";
 import { colors } from "@/ui/theme";
 import { getWorkspaceChoices, getWorkspaceMembers, type WorkspaceMember } from "@/workspaces/api";
+import { PageHeader } from "@/ui/components";
 
 const recurrenceChoices: { value: ReminderRecurrence; label: string }[] = [
   { value: "ONCE", label: "Once" },
@@ -158,20 +159,20 @@ export default function RemindersScreen() {
     ]);
   }
 
-  if (workspacesQuery.isPending) return <State title="Loading workspaces…" />;
-  if (workspacesQuery.isError) return <State title="Workspaces couldn’t load" detail={message(workspacesQuery.error)} retry={() => void workspacesQuery.refetch()} />;
+  if (workspacesQuery.isPending) return <ReminderState title="Loading workspaces…" />;
+  if (workspacesQuery.isError) return <ReminderState title="Workspaces couldn’t load" detail={message(workspacesQuery.error)} retry={() => void workspacesQuery.refetch()} />;
   if (!selectedWorkspace) {
-    return <State title="No business workspace" detail="Reminders are available in a workspace you own or have been invited to." />;
+    return <ReminderState title="No business workspace" detail="Reminders are available in a workspace you own or have been invited to." />;
   }
-  if (remindersQuery.isPending) return <State title="Loading reminders…" />;
-  if (remindersQuery.isError) return <State title="Reminders couldn’t load" detail={message(remindersQuery.error)} retry={() => void remindersQuery.refetch()} />;
+  if (remindersQuery.isPending) return <ReminderState title="Loading reminders…" />;
+  if (remindersQuery.isError) return <ReminderState title="Reminders couldn’t load" detail={message(remindersQuery.error)} retry={() => void remindersQuery.refetch()} />;
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Reminders" fallbackHref="/(app)/workspace" />
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={styles.kicker}>WORKSPACE PRODUCTIVITY</Text>
-          <Text style={styles.title}>Reminders</Text>
           <Text style={styles.subtitle}>Follow-ups and recurring work, all in one place.</Text>
         </View>
         <Pressable onPress={openCreate} style={styles.addButton}><Text style={styles.addButtonText}>＋ Add</Text></Pressable>
@@ -286,6 +287,15 @@ function State({ title, detail, retry }: { title: string; detail?: string; retry
   return <View style={styles.state}><Text style={styles.reminderTitle}>{title}</Text>{detail ? <Text style={styles.subtitle}>{detail}</Text> : <ActivityIndicator color={colors.green} />}{retry ? <Pressable onPress={retry}><Text style={styles.link}>Try again</Text></Pressable> : null}</View>;
 }
 
+function ReminderState({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Reminders" fallbackHref="/(app)/workspace" />
+      <State title={title} detail={detail} retry={retry} />
+    </ScrollView>
+  );
+}
+
 function emptyDraft(userId: string): ReminderDraft {
   const date = new Date(Date.now() + 60 * 60 * 1000);
   return {
@@ -316,64 +326,64 @@ const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 18, paddingTop: 16, paddingBottom: 36, gap: 12 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
   headerCopy: { flex: 1, gap: 4 },
-  kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
+  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.1 },
   title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" },
-  subtitle: { color: colors.muted, fontSize: 11, lineHeight: 16 },
-  addButton: { backgroundColor: colors.green, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10 },
-  addButtonText: { color: colors.surface, fontSize: 11, fontWeight: "800" },
+  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  addButton: { minHeight: 44, backgroundColor: colors.green, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 11, justifyContent: "center" },
+  addButtonText: { color: colors.surface, fontSize: 12, fontWeight: "800" },
   workspaceChoices: { gap: 7 },
   chip: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   chipActive: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  chipText: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   chipTextActive: { color: colors.greenDark },
-  workspaceLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  workspaceLabel: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   filterRow: { flexDirection: "row", gap: 6 },
-  filterButton: { flex: 1, alignItems: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 10, paddingVertical: 9, backgroundColor: colors.surface },
+  filterButton: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 10, paddingVertical: 9, backgroundColor: colors.surface },
   filterButtonActive: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  filterText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  filterText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   filterTextActive: { color: colors.greenDark },
   empty: { alignItems: "center", gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 15, padding: 20 },
-  emptyTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
-  reminderCard: { flexDirection: "row", gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 },
+  emptyTitle: { color: colors.ink, fontSize: 16, fontWeight: "800" },
+  reminderCard: { flexDirection: "row", gap: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 15 },
   statusMark: { width: 23, height: 23, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.greenWash },
   statusCompleted: { backgroundColor: colors.green },
   statusCancelled: { backgroundColor: colors.redWash },
   statusMarkText: { color: colors.greenDark, fontSize: 13, fontWeight: "800" },
   reminderContent: { flex: 1, gap: 5 },
-  reminderTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
-  dueText: { color: colors.greenDark, fontSize: 10, fontWeight: "700" },
-  description: { color: colors.muted, fontSize: 10, lineHeight: 15 },
-  metaText: { color: colors.muted, fontSize: 9, lineHeight: 14 },
+  reminderTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
+  dueText: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
+  description: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  metaText: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 3 },
-  actionButton: { borderRadius: 8, backgroundColor: colors.greenWash, paddingHorizontal: 9, paddingVertical: 7 },
-  actionText: { color: colors.greenDark, fontSize: 9, fontWeight: "800" },
-  cancelText: { color: colors.red, fontSize: 9, fontWeight: "800" },
-  secondaryButton: { backgroundColor: colors.greenWash, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, alignItems: "center" },
-  secondaryButtonText: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
-  primaryButton: { flex: 1, backgroundColor: colors.green, borderRadius: 10, paddingVertical: 11, alignItems: "center" },
-  primaryButtonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
-  link: { color: colors.greenDark, fontSize: 11, fontWeight: "800", textAlign: "center" },
+  actionButton: { minHeight: 40, justifyContent: "center", borderRadius: 9, backgroundColor: colors.greenWash, paddingHorizontal: 11, paddingVertical: 8 },
+  actionText: { color: colors.greenDark, fontSize: 11, fontWeight: "800" },
+  cancelText: { color: colors.red, fontSize: 11, fontWeight: "800" },
+  secondaryButton: { minHeight: 44, backgroundColor: colors.greenWash, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
+  secondaryButtonText: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
+  primaryButton: { flex: 1, minHeight: 44, backgroundColor: colors.green, borderRadius: 10, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
+  primaryButtonText: { color: colors.surface, fontSize: 12, fontWeight: "800" },
+  link: { color: colors.greenDark, fontSize: 12, fontWeight: "800", textAlign: "center" },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(12, 31, 24, 0.42)" },
   sheet: { maxHeight: "92%", backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 9, paddingBottom: 22 },
   grabber: { width: 40, height: 4, borderRadius: 3, backgroundColor: colors.line, alignSelf: "center", marginBottom: 12 },
-  sheetContent: { gap: 9, paddingBottom: 10 },
+  sheetContent: { gap: 11, paddingBottom: 12 },
   sheetTitle: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: "800" },
-  label: { color: colors.ink, fontSize: 10, fontWeight: "800", marginTop: 2 },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12 },
+  label: { color: colors.ink, fontSize: 12, fontWeight: "800", marginTop: 2 },
+  input: { minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 11, color: colors.ink, fontSize: 14 },
   descriptionInput: { minHeight: 66, textAlignVertical: "top" },
   choiceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   choice: { borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 7 },
   choiceSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  choiceText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  choiceText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   choiceTextSelected: { color: colors.greenDark },
   memberPicker: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9, gap: 7 },
   assigneeChoice: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 3 },
   radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.line },
   radioSelected: { borderWidth: 5, borderColor: colors.green },
-  assigneeName: { flex: 1, color: colors.text, fontSize: 10, fontWeight: "700" },
-  helper: { color: colors.muted, fontSize: 9, lineHeight: 14 },
+  assigneeName: { flex: 1, color: colors.text, fontSize: 12, fontWeight: "700" },
+  helper: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 2 },
   formFooter: { flexDirection: "row", gap: 8, marginTop: 3 },
-  error: { color: colors.red, fontSize: 11, lineHeight: 16 },
+  error: { color: colors.red, fontSize: 12, lineHeight: 18 },
   state: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 10 },
 });

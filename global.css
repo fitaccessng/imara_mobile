@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .screen-root {
+    @apply flex-1 justify-start;
+  }
+
+  .screen-scroll-content {
+    @apply flex-grow justify-start;
+  }
+}

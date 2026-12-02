@@ -1,45 +1,207 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, router } from "expo-router";
+import { Link, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 
 import { ApiError } from "@/api/client";
 import { getDashboard, getSubscription } from "@/account/api";
-import { getCurrentUser, signOut } from "@/auth/auth-api";
+import { getCurrentUser } from "@/auth/auth-api";
 import { useAuthStore } from "@/auth/auth-store";
-import { BrandMark, Notice, PrimaryButton, TextLink } from "@/ui/components";
+import { getWorkspaces } from "@/communications/api";
+import { SectionHeading } from "@/ui/components";
+import { AppIcon, type IconName } from "@/ui/icons";
 import { colors, typography } from "@/ui/theme";
 
-const quickActions = [
-  { label: "Upload", meta: "New files", href: "/(app)/files" },
-  { label: "Tasks", meta: "Deadlines and progress", href: "/(app)/tasks" },
-  { label: "Meetings", meta: "Notes and action items", href: "/(app)/meetings" },
-  { label: "Workspace", meta: "Business tools", href: "/(app)/workspace" },
-  { label: "Productivity", meta: "Workflow tools", href: "/(app)/productivity" },
-  { label: "Schedule", meta: "Calendar", href: "/(app)/calendar" },
-  { label: "All pages", meta: "Browse every screen", href: "/(app)/all-pages" },
+const quickAccess: Array<{
+  title: string;
+  items: Array<{ label: string; icon: IconName; href: Href }>;
+}> = [
+  {
+    title: "Personal",
+    items: [
+      { label: "Overview", icon: "overview", href: "/(app)" },
+      { label: "Tasks", icon: "checkCircle", href: "/(app)/tasks" },
+      { label: "Your files", icon: "duplicate", href: "/(app)/files" },
+      { label: "Favourites", icon: "star", href: "/(app)/file-favorites" },
+      { label: "Notes", icon: "notes", href: "/(app)/notes" },
+      { label: "Meetings", icon: "chat", href: "/(app)/meetings" },
+      { label: "Analytics", icon: "overview", href: "/(app)/analytics" },
+      { label: "Documents", icon: "files", href: "/(app)/documents" },
+      { label: "File requests", icon: "lock", href: "/(app)/file-requests" },
+      { label: "Document tools", icon: "signature", href: "/(app)/document-tools" },
+      { label: "Events", icon: "calendar", href: "/(app)/events" },
+    ],
+  },
+  {
+    title: "Business",
+    items: [
+      { label: "Workspace", icon: "workspace", href: "/(app)/workspace" },
+      { label: "Shared files", icon: "folder", href: "/(app)/workspace-files" },
+      { label: "Private files", icon: "lock", href: "/(app)/workspace-file-deliveries" },
+      { label: "Shared notes", icon: "notes", href: "/(app)/notes" },
+      { label: "Shared tasks", icon: "checkCircle", href: "/(app)/tasks" },
+      { label: "Meetings", icon: "chat", href: "/(app)/meetings" },
+      { label: "Team", icon: "profile", href: "/(app)/workspace-team" },
+      { label: "Invitations", icon: "chat", href: "/(app)/workspace-invitations" },
+      { label: "Activity", icon: "overview", href: "/(app)/workspace-activity" },
+      { label: "Forms", icon: "files", href: "/(app)/forms" },
+      { label: "Approvals", icon: "approval", href: "/(app)/workspace-approvals" },
+      { label: "Team chat", icon: "chat", href: "/(app)/workspace-chat" },
+      { label: "Signatures", icon: "signature", href: "/(app)/signatures" },
+      { label: "Reminders", icon: "reminder", href: "/(app)/reminders" },
+    ],
+  },
+  {
+    title: "More",
+    items: [
+      { label: "Storage management", icon: "folder", href: "/(app)/storage" },
+      { label: "Plans", icon: "pricing", href: "/(app)/billing" },
+      { label: "Recycle bin", icon: "trash", href: "/(app)/file-trash" },
+    ],
+  },
 ];
 
-const recentItems = [
-  { name: "Q3 Strategy Deck", meta: "Finance · Updated 2h ago", tag: "PDF", accent: colors.greenWash },
-  { name: "Board Minutes", meta: "Operations · Updated today", tag: "DOC", accent: colors.sand },
-  { name: "Client Onboarding", meta: "Inbox · Shared with team", tag: "FOLDER", accent: colors.greenWash },
-  { name: "Campaign Assets", meta: "Marketing · Updated yesterday", tag: "ZIP", accent: colors.sand },
-  { name: "Vendor Contracts", meta: "Legal · Needs review", tag: "PDF", accent: colors.greenWash },
-  { name: "Quarterly Budget", meta: "Finance · Shared", tag: "XLS", accent: colors.sand },
-];
+type StorageSummary = {
+  used: number;
+  reserved: number;
+  available: number;
+  limit: number;
+};
 
-const upcomingEvents = [
-  { title: "Team sync", detail: "9:30 AM · Strategy room", status: "Confirmed" },
-  { title: "Approval review", detail: "11:00 AM · Budget draft", status: "Pending" },
-  { title: "Design handoff", detail: "2:15 PM · Marketing pack", status: "Due today" },
-];
+function getStorageSummary(
+  storage?: { usedBytes: string; reservedBytes: string; availableBytes: string; limitBytes: string },
+): StorageSummary | null {
+  if (!storage) return null;
+  const values = [storage.usedBytes, storage.reservedBytes, storage.availableBytes, storage.limitBytes].map(Number);
+  if (!values.every((value) => Number.isSafeInteger(value) && value >= 0)) return null;
+  const [used, reserved, available, limit] = values;
+  return { used, reserved, available, limit };
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  const value = bytes / 1024 ** unitIndex;
+  return `${value >= 10 || unitIndex === 0 ? Math.round(value) : value.toFixed(1)} ${units[unitIndex]}`;
+}
+
+function formatUpdated(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "Updated date unavailable";
+  return `Updated ${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date)}`;
+}
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function QuickAccessSection({
+  groups,
+  search,
+}: {
+  groups: typeof quickAccess;
+  search: string;
+}) {
+  const [activeTab, setActiveTab] = useState("Personal");
+  const { width } = useWindowDimensions();
+  const iconSize = Math.min(56, Math.max(48, Math.floor((width - 112) / 4)));
+  const workspacesQuery = useQuery({ queryKey: ["workspaces"], queryFn: getWorkspaces });
+  const workspaceId = workspacesQuery.data?.[0]?.id;
+  const activeGroup = groups.find((group) => group.title === activeTab) ?? groups[0];
+  const filteredItems = activeGroup?.items.filter((item) => item.label.toLowerCase().includes(search.trim().toLowerCase())) ?? [];
+
+  return (
+    <View style={styles.quickAccessPanel}>
+      <View style={styles.quickAccessHeading}>
+        <Text style={styles.quickAccessTitle}>Quick access</Text>
+
+        <Link href="/(app)/all-pages" asChild>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.quickSeeAll}
+          >
+            <Text style={styles.quickSeeAllText}>See all</Text>
+            <AppIcon name="arrow" size={14} color={colors.greenDark} />
+          </Pressable>
+        </Link>
+      </View>
+
+      <View style={styles.quickTabs}>
+        {groups.map((group) => {
+          const selected = activeTab === group.title;
+
+          return (
+            <Pressable
+              key={group.title}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              onPress={() => setActiveTab(group.title)}
+              style={[styles.quickTab, selected && styles.quickTabActive]}
+            >
+              <Text style={[styles.quickTabText, selected && styles.quickTabTextActive]}>
+                {group.title}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {activeGroup ? (
+        <View style={styles.quickAccessGrid}>
+          {filteredItems.map((item) => (
+            <Link
+              key={item.label}
+              href={getShortcutHref(item, activeGroup.title, workspaceId)}
+              asChild
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={item.label}
+                style={({ pressed }) => [
+                  styles.quickAccessItem,
+                  pressed && styles.quickAccessItemPressed,
+                ]}
+              >
+                <View style={[styles.quickAccessIcon, { width: iconSize, height: iconSize }]}>
+                  <AppIcon name={item.icon} size={21} color={colors.greenDark} />
+                </View>
+                <Text numberOfLines={2} style={styles.quickAccessLabel}>
+                  {item.label}
+                </Text>
+              </Pressable>
+            </Link>
+          ))}
+          {!filteredItems.length ? (
+            <Text style={styles.quickSearchEmpty}>No shortcuts match “{search}”.</Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function getShortcutHref(
+  item: (typeof quickAccess)[number]["items"][number],
+  groupTitle: string,
+  workspaceId?: string,
+): Href {
+  if (groupTitle === "Business" && workspaceId) {
+    if (item.label === "Shared notes") return { pathname: "/(app)/notes", params: { workspaceId } };
+    if (item.label === "Shared tasks") return { pathname: "/(app)/tasks", params: { workspaceId } };
+    if (item.label === "Meetings") return { pathname: "/(app)/meetings", params: { workspaceId } };
+  }
+  return item.href;
+}
 
 export default function HomeScreen() {
   const user = useAuthStore((state) => state.user);
   const clearAuthentication = useAuthStore((state) => state.clearAuthentication);
-  const [logoutError, setLogoutError] = useState("");
-  const [loggingOut, setLoggingOut] = useState(false);
+  const [quickAccessSearch, setQuickAccessSearch] = useState("");
+
   const profile = useQuery({
     queryKey: ["auth", "me", user?.id],
     queryFn: getCurrentUser,
@@ -49,6 +211,7 @@ export default function HomeScreen() {
   const dashboard = useQuery({
     queryKey: ["dashboard", "summary", user?.id],
     queryFn: getDashboard,
+    refetchInterval: 30_000,
   });
   const subscription = useQuery({
     queryKey: ["subscription", user?.id],
@@ -57,32 +220,26 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (profile.error instanceof ApiError && profile.error.status === 401) {
-      void clearAuthentication().catch((error: unknown) => {
-        setLogoutError(error instanceof Error ? error.message : "The local session could not be cleared.");
-      });
+      void clearAuthentication();
     }
   }, [clearAuthentication, profile.error]);
 
-  async function onSignOut(): Promise<void> {
-    setLogoutError("");
-    setLoggingOut(true);
-    try {
-      await signOut();
-      await clearAuthentication();
-      router.replace("/(auth)/login");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        await clearAuthentication();
-        router.replace("/(auth)/login");
-      } else {
-        setLogoutError(error instanceof Error ? error.message : "We couldn’t sign you out.");
-      }
-    } finally {
-      setLoggingOut(false);
-    }
-  }
+  const displayName = (profile.data?.name ?? dashboard.data?.user.name ?? user?.name ?? "there")
+    .trim()
+    .split(/\s+/)[0];
 
-  const displayName = (profile.data?.name ?? user?.name ?? "there").trim().split(/\s+/)[0];
+  const storage = getStorageSummary(dashboard.data?.subscription.storage);
+  const usedRatio = storage && storage.limit > 0
+    ? Math.min(Math.max(storage.used / storage.limit, 0), 1)
+    : 0;
+  const reservedRatio = storage && storage.limit > 0
+    ? Math.min(Math.max(storage.reserved / storage.limit, 0), Math.max(0, 1 - usedRatio))
+    : 0;
+  const unusedRatio = Math.max(0, 1 - usedRatio - reservedRatio);
+  const usedPercent = Math.round(usedRatio * 100);
+  const unusedPercent = Math.max(0, 100 - usedPercent - Math.round(reservedRatio * 100));
+
+  const recentActivity = dashboard.data?.overview.recentActivity ?? [];
 
   return (
     <ScrollView
@@ -90,115 +247,166 @@ export default function HomeScreen() {
       contentContainerStyle={styles.content}
       style={styles.screen}
     >
+      {/* Header */}
       <View style={styles.header}>
-        <BrandMark />
-        <View style={styles.secureBadge}>
-          <View style={styles.secureDot} />
-          <Text style={styles.secureText}>PERSONAL SPACE</Text>
+        <View style={styles.brandLockup}>
+          <View style={styles.brandMark}><View style={styles.brandLeaf} /></View>
+          <Text style={styles.brandName}>IMARA</Text>
+        </View>
+        <View style={styles.headerActions}>
+          <Link href="/(app)/notifications" asChild>
+            <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={styles.iconButton}>
+              <AppIcon name="reminder" size={20} color={colors.ink} />
+            </Pressable>
+          </Link>
+          <Link href="/(app)/account-settings" asChild>
+            <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" style={styles.avatar}>
+              <Text style={styles.avatarText}>{displayName.slice(0, 1).toUpperCase()}</Text>
+            </Pressable>
+          </Link>
         </View>
       </View>
 
+      {/* Greeting */}
       <View style={styles.welcome}>
-        <Text style={styles.kicker}>WELCOME BACK</Text>
-        <Text style={styles.title}>Good to have you,{`\n`}{displayName}.</Text>
-        <Text style={styles.subtitle}>Your files, approvals, and daily work stay synced with your IMARA account.</Text>
+        <Text style={styles.greeting}>{getGreeting()}</Text>
+        <Text style={styles.title}>Hello, {displayName}</Text>
+        <Text style={styles.subtitle}>Your workspace, files and space — at a glance.</Text>
       </View>
 
-      <View style={styles.summaryRow}>
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryValue}>{dashboard.isPending ? "—" : dashboard.data?.fileCount ?? "0"}</Text>
-          <Text style={styles.summaryLabel}>Total files</Text>
-        </View>
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryValue}>{dashboard.isPending ? "—" : dashboard.data?.folderCount ?? "0"}</Text>
-          <Text style={styles.summaryLabel}>Folders</Text>
-        </View>
+      <View style={styles.quickSearch}>
+        <AppIcon name="search" size={19} color={colors.muted} />
+        <TextInput
+          accessibilityLabel="Search Quick access features"
+          value={quickAccessSearch}
+          onChangeText={setQuickAccessSearch}
+          placeholder="Search features..."
+          placeholderTextColor={colors.muted}
+          returnKeyType="search"
+          style={styles.quickSearchInput}
+        />
+        {quickAccessSearch ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear feature search" onPress={() => setQuickAccessSearch("")}>
+            <Text style={styles.quickSearchClear}>Clear</Text>
+          </Pressable>
+        ) : null}
       </View>
 
-      <View style={styles.quickActionGrid}>
-        {quickActions.map((item) => (
-          <Link key={item.label} href={item.href as any} asChild>
-            <Pressable style={styles.quickAction}>
-              <Text style={styles.quickActionLabel}>{item.label}</Text>
-              <Text style={styles.quickActionMeta}>{item.meta}</Text>
-            </Pressable>
-          </Link>
-        ))}
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent work</Text>
-          <Link href="/(app)/files" asChild>
-            <Pressable>
-              <Text style={styles.sectionAction}>View all</Text>
-            </Pressable>
-          </Link>
-        </View>
-        <View style={styles.listBlock}>
-          {dashboard.isPending ? (
-            <Text style={styles.footer}>Loading recent work…</Text>
-          ) : dashboard.isError ? (
-            <TextLink title="Retry recent work" onPress={() => void dashboard.refetch()} />
-          ) : (() => {
-            const files = dashboard.data?.recentFiles ?? [];
-            const folders = dashboard.data?.recentFolders ?? [];
-            const combined = [
-              ...files.map((item) => ({ id: item.id, name: item.name, meta: item.mimeType, tag: "FILE", accent: colors.greenWash })),
-              ...folders.map((item) => ({ id: item.id, name: item.name, meta: item.createdAt, tag: "FOLDER", accent: colors.sand })),
-            ].sort((a, b) => String(b.meta).localeCompare(String(a.meta))).slice(0, 6);
-            return combined.length ? combined.map((item) => (
-              <View key={`${item.tag}-${item.id}`} style={styles.listItem}>
-                <View style={[styles.listIcon, { backgroundColor: item.accent }]} />
-                <View style={styles.listCopy}>
-                  <Text numberOfLines={1} style={styles.listTitle}>{item.name}</Text>
-                  <Text style={styles.listMeta}>{item.tag === "FOLDER" ? "Recently updated folder" : item.meta}</Text>
-                </View>
-                <Text style={styles.listTag}>{item.tag}</Text>
-              </View>
-            )) : <Text style={styles.footer}>No recently worked-on files or folders yet.</Text>;
-          })()}
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Today</Text>
-          <Link href="/(app)/calendar" asChild>
-            <Pressable>
-              <Text style={styles.sectionAction}>Open calendar</Text>
-            </Pressable>
-          </Link>
-        </View>
-        <View style={styles.timeline}>
-          <View style={styles.timelineItem}>
-            <View style={styles.timelineDot} />
-            <View style={styles.timelineBody}>
-              <Text style={styles.timelineTitle}>Review your calendar</Text>
-              <Text style={styles.timelineDetail}>Open today’s plan, events and reminders.</Text>
-            </View>
+      {/* Hero Card: Used vs. Unused Space */}
+      <View style={styles.heroCard}>
+        <View style={styles.heroTopRow}>
+          <View style={styles.heroBadgeGroup}>
+            <Text style={styles.heroEyebrow}>STORAGE SPACE</Text>
+            <Text style={styles.heroPlan}>
+              {subscription.data?.plan ? `${subscription.data.plan} plan` : "Personal space"}
+            </Text>
+          </View>
+          <View style={styles.heroBadge}>
+            <AppIcon name="folder" size={20} color={colors.greenDark} />
           </View>
         </View>
+
+        {dashboard.isPending ? (
+          <Text style={styles.heroHeadline}>Loading storage…</Text>
+        ) : storage ? (
+          <>
+            <View style={styles.heroMetricsRow}>
+              <View>
+                <Text style={styles.heroHeadline}>{formatBytes(storage.used)}</Text>
+                <Text style={styles.heroSublabel}>used ({usedPercent}%)</Text>
+              </View>
+              <View style={styles.heroRightMetric}>
+                <Text style={styles.heroUnusedValue}>{formatBytes(storage.available)}</Text>
+                <Text style={styles.heroSublabel}>unused ({unusedPercent}%)</Text>
+              </View>
+            </View>
+
+            <View
+              accessibilityRole="progressbar"
+              accessibilityLabel="Storage used and unused"
+              accessibilityValue={{ min: 0, max: 100, now: usedPercent }}
+              style={styles.heroBarTrack}
+            >
+              {usedRatio > 0 ? <View style={[styles.heroBarUsed, { flex: usedRatio }]} /> : null}
+              {reservedRatio > 0 ? <View style={[styles.heroBarReserved, { flex: reservedRatio }]} /> : null}
+              {unusedRatio > 0 ? <View style={[styles.heroBarUnused, { flex: unusedRatio }]} /> : null}
+            </View>
+
+            <View style={styles.heroLegendRow}>
+              <View style={styles.heroLegendItem}>
+                <View style={[styles.heroDot, styles.heroDotUsed]} />
+                <Text style={styles.heroLegendText}>Used: {formatBytes(storage.used)}</Text>
+              </View>
+              <View style={styles.heroLegendItem}>
+                <View style={[styles.heroDot, styles.heroDotUnused]} />
+                <Text style={styles.heroLegendText}>Unused: {formatBytes(storage.available)}</Text>
+              </View>
+              <Text style={styles.heroLimitText}>{formatBytes(storage.limit)} total</Text>
+            </View>
+          </>
+        ) : (
+          <View style={styles.heroErrorRow}>
+            <Text style={styles.heroSublabel}>Storage details unavailable.</Text>
+            <Pressable accessibilityRole="button" onPress={() => void dashboard.refetch()}>
+              <Text style={styles.heroLinkText}>Retry</Text>
+            </Pressable>
+          </View>
+        )}
+
+        <View style={styles.heroFooter}>
+          <Link href="/(app)/files" asChild>
+            <Pressable accessibilityRole="button" style={styles.heroPrimaryBtn}>
+              <Text style={styles.heroPrimaryBtnText}>Open files</Text>
+              <AppIcon name="arrow" size={15} color={colors.greenDark} />
+            </Pressable>
+          </Link>
+          <Link href="/(app)/storage" asChild>
+            <Pressable accessibilityRole="button" style={styles.heroSecondaryBtn}>
+              <Text style={styles.heroSecondaryBtnText}>Manage storage</Text>
+            </Pressable>
+          </Link>
+        </View>
       </View>
 
-      <View style={styles.phaseCard}>
-        <Text style={styles.phaseTag}>YOUR ACCOUNT</Text>
-        <Text style={styles.phaseTitle}>{subscription.isPending ? "Checking plan…" : `${subscription.data?.plan ?? "FREE"} plan`}</Text>
-        <Text style={styles.phaseBody}>Account features and storage limits follow your server-provided subscription status.</Text>
-        <View style={styles.phaseRule} />
-        <Text style={styles.phaseFootnote}>Connected to your IMARA account · Permission-aware layout</Text>
+      {/* Quick access */}
+      <QuickAccessSection groups={quickAccess} search={quickAccessSearch} />
+
+      {/* Recent */}
+      <View style={styles.section}>
+        <SectionHeading
+          eyebrow="RECENTLY UPDATED"
+          title="Recent"
+          action={<Link href="/(app)/files"><Text style={styles.textAction}>View all</Text></Link>}
+        />
+        {dashboard.isPending ? (
+          <Text style={styles.stateText}>Loading recent items…</Text>
+        ) : dashboard.isError ? (
+          <View style={styles.errorRow}>
+            <Text style={styles.stateText}>Recent items couldn’t load.</Text>
+            <Pressable accessibilityRole="button" onPress={() => void dashboard.refetch()}>
+              <Text style={styles.textAction}>Retry</Text>
+            </Pressable>
+          </View>
+        ) : recentActivity.length ? (
+          <View style={styles.recentList}>
+            {recentActivity.slice(0, 4).map((item) => (
+              <View key={`${item.type}-${item.id}`} style={styles.recentItem}>
+                <View style={styles.recentIcon}>
+                  <AppIcon name={item.type === "folder" ? "folder" : "files"} size={23} color={colors.greenDark} />
+                </View>
+                <View style={styles.recentCopy}>
+                  <Text numberOfLines={1} style={styles.recentName}>{item.name}</Text>
+                  <Text style={styles.recentMeta}>
+                    {item.type === "folder" ? "Folder" : "File"} · {formatUpdated(item.updatedAt)}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.stateText}>Your recent items will appear here when you add them.</Text>
+        )}
       </View>
-
-      {logoutError ? <Notice>{logoutError}</Notice> : null}
-      {profile.isError && !(profile.error instanceof ApiError && profile.error.status === 401) ? (
-        <>
-          <Notice>{profile.error instanceof Error ? profile.error.message : "Could not refresh account details."}</Notice>
-          <TextLink title="Retry account details" onPress={() => void profile.refetch()} />
-        </>
-      ) : null}
-
-      <PrimaryButton title="Sign out securely" onPress={() => void onSignOut()} loading={loggingOut} />
-      <Text style={styles.footer}>Your files remain protected by your account permissions.</Text>
     </ScrollView>
   );
 }
@@ -210,252 +418,441 @@ const styles = StyleSheet.create({
   },
   content: {
     width: "100%",
-    maxWidth: 560,
+    maxWidth: 620,
     alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 36,
-    gap: 18,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 34,
+    gap: 22,
   },
   header: {
+    minHeight: 42,
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
   },
-  secureBadge: {
+  brandLockup: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    gap: 8,
   },
-  secureDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+  brandMark: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 9,
     backgroundColor: colors.green,
   },
-  secureText: {
-    color: colors.muted,
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 1,
+  brandLeaf: {
+    width: 9,
+    height: 15,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    transform: [{ rotate: "42deg" }],
   },
-  welcome: {
-    paddingTop: 12,
+  brandName: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: "800",
+    letterSpacing: 1.7,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
   },
-  kicker: {
+  iconButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  avatar: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 19,
+    backgroundColor: colors.greenWash,
+  },
+  avatarText: {
     color: colors.greenDark,
-    fontSize: 10,
+    fontSize: 15,
     fontWeight: "700",
-    letterSpacing: 1.6,
+  },
+  welcome: {
+    gap: 3,
+    paddingTop: 2,
+  },
+  greeting: {
+    color: colors.muted,
+    fontSize: 14,
+    fontWeight: "500",
   },
   title: {
     ...typography.title,
     fontSize: 34,
-    lineHeight: 41,
+    lineHeight: 40,
   },
   subtitle: {
-    ...typography.caption,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  summaryRow: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  summaryCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderColor: colors.line,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  summaryValue: {
-    color: colors.ink,
-    fontSize: 28,
-    fontWeight: "700",
-    letterSpacing: -0.6,
-  },
-  summaryLabel: {
-    marginTop: 5,
     color: colors.muted,
-    fontSize: 12,
-    fontWeight: "600",
+    fontSize: 13,
+    lineHeight: 20,
   },
-  quickActionGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  quickAction: {
-    flexBasis: "47%",
-    flexGrow: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderColor: colors.line,
+  heroCard: {
+    gap: 14,
+    padding: 18,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    minHeight: 72,
-    justifyContent: "center",
-  },
-  quickActionLabel: {
-    color: colors.ink,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  quickActionMeta: {
-    marginTop: 4,
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  section: {
-    backgroundColor: colors.surface,
     borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 16,
-    gap: 12,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
   },
-  sectionHeader: {
+  heroTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
   },
-  sectionTitle: {
-    color: colors.ink,
-    fontSize: 16,
-    fontWeight: "700",
+  heroBadgeGroup: {
+    gap: 3,
   },
-  sectionAction: {
-    color: colors.greenDark,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.3,
-  },
-  listBlock: {
-    gap: 10,
-  },
-  listItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 4,
-  },
-  listIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-  },
-  listCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  listTitle: {
-    color: colors.ink,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  listMeta: {
-    color: colors.muted,
-    fontSize: 11,
-    lineHeight: 16,
-  },
-  listTag: {
+  heroEyebrow: {
     color: colors.greenDark,
     fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    backgroundColor: colors.greenWash,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 10,
-    overflow: "hidden",
+    fontWeight: "800",
+    letterSpacing: 1.5,
   },
-  timeline: {
-    gap: 10,
+  heroPlan: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: "600",
+    textTransform: "capitalize",
   },
-  timelineItem: {
-    flexDirection: "row",
+  heroBadge: {
+    width: 42,
+    height: 42,
     alignItems: "center",
-    gap: 10,
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: colors.greenWash,
   },
-  timelineDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  heroMetricsRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  heroRightMetric: {
+    alignItems: "flex-end",
+  },
+  heroHeadline: {
+    color: colors.ink,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+  },
+  heroUnusedValue: {
+    color: colors.greenDark,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "700",
+  },
+  heroSublabel: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  heroBarTrack: {
+    height: 12,
+    flexDirection: "row",
+    overflow: "hidden",
+    borderRadius: 999,
+    backgroundColor: "#E8EEE9",
+  },
+  heroBarUsed: {
+    height: "100%",
     backgroundColor: colors.green,
   },
-  timelineBody: {
-    flex: 1,
-    gap: 2,
+  heroBarReserved: {
+    height: "100%",
+    backgroundColor: "#91B49B",
   },
-  timelineTitle: {
-    color: colors.ink,
-    fontSize: 14,
-    fontWeight: "700",
+  heroBarUnused: {
+    height: "100%",
+    backgroundColor: "#EDF1ED",
   },
-  timelineDetail: {
+  heroLegendRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 12,
+  },
+  heroLegendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  heroDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  heroDotUsed: {
+    backgroundColor: colors.green,
+  },
+  heroDotUnused: {
+    backgroundColor: "#B7C7BB",
+  },
+  heroLegendText: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  heroLimitText: {
+    marginLeft: "auto",
     color: colors.muted,
     fontSize: 11,
   },
-  timelineStatus: {
-    color: colors.greenDark,
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-    backgroundColor: colors.greenWash,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-  phaseCard: {
-    overflow: "hidden",
+  heroErrorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 12,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    backgroundColor: colors.ink,
-    padding: 21,
   },
-  phaseTag: {
-    color: colors.greenWash,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    fontWeight: "700",
-  },
-  phaseTitle: {
-    color: colors.surface,
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: "700",
-  },
-  phaseBody: {
-    color: "#D7E5DC",
-    fontSize: 14,
-    lineHeight: 22,
-  },
-  phaseRule: {
-    height: 1,
-    width: "100%",
-    backgroundColor: "rgba(255,255,255,0.18)",
-  },
-  phaseFootnote: {
-    color: "#B7CBBF",
+  heroLinkText: {
+    color: colors.greenDark,
     fontSize: 12,
-    lineHeight: 18,
+    fontWeight: "700",
   },
-  footer: {
+  heroFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 2,
+  },
+  heroPrimaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: colors.green,
+  },
+  heroPrimaryBtnText: {
+    color: colors.surface,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  heroSecondaryBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: "transparent",
+  },
+  heroSecondaryBtnText: {
+    color: colors.greenDark,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  textAction: {
+    color: colors.greenDark,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  section: {
+    gap: 14,
+  },
+  quickAccessHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  quickAccessPanel: {
+    width: "100%",
+    alignSelf: "stretch",
+    marginHorizontal: -20,
+    gap: 15,
+    paddingHorizontal: 20,
+    paddingVertical: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    backgroundColor: "transparent",
+  },
+  quickAccessTitle: {
+    color: colors.ink,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "700",
+    letterSpacing: -0.3,
+  },
+  quickSeeAll: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 8,
+    paddingLeft: 10,
+  },
+  quickSeeAllText: {
+    color: colors.greenDark,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  quickTabs: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 18,
+    paddingVertical: 0,
+  },
+  quickTab: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 38,
+    paddingHorizontal: 2,
+    paddingVertical: 8,
+    borderRadius: 0,
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  quickTabActive: {
+    borderBottomWidth: 2,
+    borderBottomColor: colors.greenDark,
+  },
+  quickTabText: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  quickTabTextActive: {
+    color: colors.greenDark,
+    fontWeight: "700",
+  },
+  quickSearch: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 14,
+    backgroundColor: "#F8FAF8",
+  },
+  quickSearchInput: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 11,
+    color: colors.ink,
+    fontSize: 14,
+    outlineWidth: 0,
+    outlineColor: "transparent",
+  },
+  quickSearchClear: {
+    color: colors.greenDark,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  quickAccessGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-start",
+    gap: 8,
+    paddingTop: 2,
+  },
+  quickAccessItem: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "21%",
+    maxWidth: 150,
+    minWidth: 58,
+    alignItems: "center",
+    justifyContent: "flex-start",
+    paddingHorizontal: 1,
+    paddingVertical: 2,
+    gap: 7,
+  },
+  quickAccessItemPressed: {
+    opacity: 0.7,
+    transform: [{ scale: 0.94 }],
+  },
+  quickAccessIcon: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quickAccessLabel: {
+    width: "100%",
+    minHeight: 32,
+    color: colors.ink,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    textAlign: "center",
+  },
+  quickSearchEmpty: {
+    width: "100%",
+    paddingVertical: 18,
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: "center",
+  },
+  stateText: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  recentList: {
+    paddingHorizontal: 0,
+    borderRadius: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+  },
+  recentItem: {
+    minHeight: 68,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  recentIcon: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    backgroundColor: colors.greenWash,
+  },
+  recentCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+  },
+  recentName: {
+    color: colors.ink,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "700",
+  },
+  recentMeta: {
     color: colors.muted,
     fontSize: 12,
-    textAlign: "center",
+    lineHeight: 16,
   },
 });

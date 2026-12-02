@@ -23,7 +23,7 @@ import {
 import { downloadAuthenticatedFile } from "@/files/download";
 import { FileShareSheet } from "@/files/share-sheet";
 import { getWorkspaceDetail } from "@/workspaces/api";
-import { BrandMark } from "@/ui/components";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 type ActionMode = "actions" | "rename" | "move";
@@ -222,10 +222,7 @@ export default function WorkspaceFilesScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} style={styles.screen}>
-      <View style={styles.header}>
-        <View><Text style={styles.kicker}>BUSINESS WORKSPACE</Text><Text style={styles.title}>{currentFolder?.name ?? "Shared files"}</Text></View>
-        <BrandMark />
-      </View>
+      <PageHeader title={currentFolder?.name ?? "Shared files"} fallbackHref="/(app)/workspace" />
       {workspacesQuery.isPending ? (
         <State title="Loading workspace…" />
       ) : workspacesQuery.isError ? (
@@ -505,7 +502,7 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 30, lineHeight: 36, fontWeight: "700", marginTop: 6 },
   subtitle: { color: colors.muted, fontSize: 13, lineHeight: 20 },
   workspaceLabel: { color: colors.muted, fontSize: 12, fontWeight: "700" },
-  subscriptionBanner: { gap: 5, backgroundColor: colors.greenWash, borderColor: colors.green, borderWidth: 1, borderRadius: 14, padding: 12 },
+  subscriptionBanner: { gap: 5, backgroundColor: colors.greenWash, borderColor: "transparent", borderWidth: 0, borderRadius: 10, padding: 12 },
   subscriptionRestricted: { backgroundColor: colors.sand, borderColor: colors.line },
   subscriptionTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
   subscriptionText: { color: colors.muted, fontSize: 11, lineHeight: 16 },
@@ -523,24 +520,24 @@ const styles = StyleSheet.create({
   backFolderText: { color: colors.greenDark, fontSize: 13, fontWeight: "700" },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
   downloadStatus: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
-  list: { gap: 10 },
-  row: { width: "100%", minWidth: 0, backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1, borderRadius: 16, padding: 11, flexDirection: "row", alignItems: "center", gap: 9 },
+  list: { gap: 0 },
+  row: { width: "100%", minWidth: 0, backgroundColor: "transparent", borderColor: colors.line, borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: 0, paddingHorizontal: 0, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 9 },
   openRow: { flex: 1, minWidth: 0, flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  badge: { width: 40, height: 40, flexShrink: 0, borderRadius: 12, backgroundColor: colors.greenWash, alignItems: "center", justifyContent: "center" },
+  badge: { width: 36, height: 36, flexShrink: 0, borderRadius: 10, backgroundColor: colors.greenWash, alignItems: "center", justifyContent: "center" },
   folderBadge: { backgroundColor: colors.sand },
   badgeText: { color: colors.greenDark, fontSize: 8, fontWeight: "800", letterSpacing: 0.3 },
   copy: { flex: 1, minWidth: 0, flexShrink: 1, gap: 4 },
   rowTitle: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   body: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   chevron: { flexShrink: 0, color: colors.muted, fontSize: 20 },
-  more: { minWidth: 54, minHeight: 44, flexShrink: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 10, backgroundColor: colors.greenWash, borderRadius: 12, borderWidth: 1, borderColor: colors.line },
+  more: { minWidth: 42, minHeight: 44, flexShrink: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, backgroundColor: "transparent", borderRadius: 8, borderWidth: 0, borderColor: "transparent" },
   morePressed: { borderColor: colors.green },
   moreText: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
   state: { alignItems: "center", padding: 24, gap: 9 },
   stateTitle: { color: colors.ink, fontSize: 15, fontWeight: "700", textAlign: "center" },
   retry: { backgroundColor: colors.greenWash, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 8 },
   retryText: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
-  backButton: { backgroundColor: colors.ink, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
+  backButton: { backgroundColor: colors.green, borderRadius: 10, paddingVertical: 12, alignItems: "center" },
   backText: { color: colors.surface, fontSize: 14, fontWeight: "700" },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(12, 31, 24, 0.42)" },
   sheet: { width: "100%", maxHeight: "90%", backgroundColor: colors.background, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 24, gap: 10 },

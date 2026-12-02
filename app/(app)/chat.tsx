@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { getConversations, getWorkspaces } from "@/communications/api";
-import { Notice, TextLink } from "@/ui/components";
+import { Notice, PageHeader, TextLink } from "@/ui/components";
 import { useAuthStore } from "@/auth/auth-store";
 import { colors } from "@/ui/theme";
 
@@ -24,10 +24,7 @@ export default function ChatScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-      <View style={styles.header}>
-        <Text style={styles.kicker}>TEAM CHAT</Text>
-        <Text style={styles.title}>Conversations</Text>
-      </View>
+      <PageHeader title="Conversations" fallbackHref="/(app)/workspace" />
 
       {workspaces.isPending ? <Text style={styles.message}>Loading your workspaces…</Text> : null}
       {workspaces.isError ? (
@@ -104,9 +101,6 @@ export default function ChatScreen() {
 
 const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 24, paddingTop: 20, paddingBottom: 36, gap: 14 },
-  header: { gap: 8, marginBottom: 4 },
-  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.2 },
-  title: { color: colors.ink, fontSize: 30, lineHeight: 36, fontWeight: "700", letterSpacing: -0.5 },
   message: { color: colors.muted, fontSize: 14, textAlign: "center", paddingVertical: 20 },
   workspacePicker: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   workspaceChip: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },

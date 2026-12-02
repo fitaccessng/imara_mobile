@@ -16,13 +16,13 @@ export default function SharedFileRoute() {
     enabled: Boolean(token),
   });
 
-  if (!token) return <View style={styles.page}><View style={styles.card}><Text style={styles.error}>No shared-file token was found in this link.</Text></View></View>;
+  if (!token) return <View className="screen-root justify-start bg-imara-canvas p-[18px]"><View style={styles.card}><Text style={styles.error}>No shared-file token was found in this link.</Text></View></View>;
   if (query.isPending) return <View style={styles.state}><ActivityIndicator color={colors.green} /><Text style={styles.title}>Opening shared file…</Text></View>;
-  if (query.isError) return <View style={styles.page}><View style={styles.card}><Text style={styles.title}>This shared file is unavailable</Text><Text style={styles.subtitle}>{errorMessage(query.error)}</Text><Pressable onPress={() => void query.refetch()} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Try again</Text></Pressable></View></View>;
+  if (query.isError) return <View className="screen-root justify-start bg-imara-canvas p-[18px]"><View style={styles.card}><Text style={styles.title}>This shared file is unavailable</Text><Text style={styles.subtitle}>{errorMessage(query.error)}</Text><Pressable onPress={() => void query.refetch()} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Try again</Text></Pressable></View></View>;
 
   const file = query.data;
   return (
-    <View style={styles.page}>
+    <View className="screen-root justify-start bg-imara-canvas p-[18px]">
       <View style={styles.card}>
         <Text style={styles.kicker}>PUBLIC FILE SHARING</Text>
         <Text style={styles.title}>{file.name}</Text>
@@ -44,5 +44,5 @@ function formatBytes(value: string): string {
 function errorMessage(error: unknown): string { return error instanceof Error ? error.message : "The link may be invalid or revoked."; }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background, padding: 18, justifyContent: "center" }, state: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 24 }, card: { gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, padding: 20 }, kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 }, title: { color: colors.ink, fontSize: 21, lineHeight: 27, fontWeight: "800" }, subtitle: { color: colors.muted, fontSize: 11, lineHeight: 17 }, primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingVertical: 12, alignItems: "center" }, primaryButtonText: { color: colors.surface, fontSize: 11, fontWeight: "800" }, error: { color: colors.red, backgroundColor: colors.redWash, borderRadius: 9, padding: 9, fontSize: 10 },
+  state: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 24 }, card: { gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, padding: 20 }, kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 }, title: { color: colors.ink, fontSize: 21, lineHeight: 27, fontWeight: "800" }, subtitle: { color: colors.muted, fontSize: 11, lineHeight: 17 }, primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingVertical: 12, alignItems: "center" }, primaryButtonText: { color: colors.surface, fontSize: 11, fontWeight: "800" }, error: { color: colors.red, backgroundColor: colors.redWash, borderRadius: 9, padding: 9, fontSize: 10 },
 });

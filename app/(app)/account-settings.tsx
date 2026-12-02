@@ -14,6 +14,7 @@ import {
 import { signOut } from "@/auth/auth-api";
 import { useAuthStore } from "@/auth/auth-store";
 import { router } from "expo-router";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -89,9 +90,30 @@ export default function AccountSettingsScreen() {
     ]);
   }
 
+  function confirmSignOut() {
+    Alert.alert("Sign out?", "You can sign back in at any time.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign out",
+        style: "destructive",
+        onPress: async () => {
+          setError("");
+          try {
+            await signOut();
+          } catch {
+            setNotice("Signed out on this device. The server could not be reached to end other sessions.");
+          }
+          await clearAuthentication();
+          router.replace("/(auth)/login");
+        },
+      },
+    ]);
+  }
+
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-      <View style={styles.header}><Text style={styles.kicker}>ACCOUNT</Text><Text style={styles.title}>Settings</Text><Text style={styles.subtitle}>Profile, security and account controls.</Text></View>
+      <PageHeader title="Profile & account settings" fallbackHref="/(app)" />
+      <Text style={styles.subtitle}>Profile, security and account controls.</Text>
 
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
@@ -102,18 +124,18 @@ export default function AccountSettingsScreen() {
           <>
             <Text style={styles.meta}>{profileQuery.data?.email}</Text>
             <Text style={styles.label}>Display name</Text>
-            <TextInput maxLength={120} value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={colors.muted} style={styles.input} />
-            <Pressable disabled={saveProfile.isPending} onPress={() => { setError(""); setNotice(""); saveProfile.mutate(); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{saveProfile.isPending ? "Saving…" : "Save profile"}</Text></Pressable>
+            <TextInput accessibilityLabel="Display name" maxLength={120} value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={colors.muted} style={styles.input} />
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: saveProfile.isPending, busy: saveProfile.isPending }} disabled={saveProfile.isPending} onPress={() => { setError(""); setNotice(""); saveProfile.mutate(); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{saveProfile.isPending ? "Saving…" : "Save profile"}</Text></Pressable>
           </>
         )}
       </View>
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Change password</Text>
-        <Text style={styles.label}>Current password</Text><TextInput secureTextEntry value={currentPassword} onChangeText={setCurrentPassword} placeholder="Current password" placeholderTextColor={colors.muted} style={styles.input} />
-        <Text style={styles.label}>New password</Text><TextInput secureTextEntry value={newPassword} onChangeText={setNewPassword} placeholder="At least 8 characters" placeholderTextColor={colors.muted} style={styles.input} />
-        <Text style={styles.label}>Confirm new password</Text><TextInput secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Repeat new password" placeholderTextColor={colors.muted} style={styles.input} />
-        <Pressable disabled={password.isPending} onPress={() => { setError(""); setNotice(""); password.mutate(); }} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>{password.isPending ? "Changing…" : "Change password"}</Text></Pressable>
+        <Text style={styles.label}>Current password</Text><TextInput accessibilityLabel="Current password" secureTextEntry value={currentPassword} onChangeText={setCurrentPassword} placeholder="Current password" placeholderTextColor={colors.muted} style={styles.input} />
+        <Text style={styles.label}>New password</Text><TextInput accessibilityLabel="New password" secureTextEntry value={newPassword} onChangeText={setNewPassword} placeholder="At least 8 characters" placeholderTextColor={colors.muted} style={styles.input} />
+        <Text style={styles.label}>Confirm new password</Text><TextInput accessibilityLabel="Confirm new password" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Repeat new password" placeholderTextColor={colors.muted} style={styles.input} />
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: password.isPending, busy: password.isPending }} disabled={password.isPending} onPress={() => { setError(""); setNotice(""); password.mutate(); }} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>{password.isPending ? "Changing…" : "Change password"}</Text></Pressable>
       </View>
 
       <View style={styles.card}>
@@ -129,32 +151,37 @@ export default function AccountSettingsScreen() {
           <><Text style={styles.planName}>{subscriptionQuery.data?.plan ?? "FREE"}</Text><Text style={styles.meta}>{subscriptionQuery.data?.status ?? "Server-confirmed account status"}</Text><Pressable onPress={() => router.push("/(app)/billing" as any)} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>View plans and payment</Text></Pressable></>
         )}
       </View>
+      <Pressable accessibilityRole="button" onPress={confirmSignOut} style={styles.signOutButton}>
+        <Text style={styles.signOutText}>Sign out</Text>
+      </Pressable>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 18, paddingTop: 16, paddingBottom: 36, gap: 12 },
+  page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 40, gap: 14 },
   header: { gap: 4 },
   kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
   title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" },
-  subtitle: { color: colors.muted, fontSize: 11, lineHeight: 16 },
-  card: { gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, padding: 12 },
-  sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
-  planName: { color: colors.greenDark, fontSize: 20, fontWeight: "800" },
-  label: { color: colors.ink, fontSize: 10, fontWeight: "800", marginTop: 2 },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.background, color: colors.ink, paddingHorizontal: 11, paddingVertical: 10, fontSize: 12 },
-  meta: { color: colors.muted, fontSize: 9, lineHeight: 14 },
-  primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
-  primaryButtonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
-  secondaryButton: { backgroundColor: colors.greenWash, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
-  secondaryButtonText: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
-  cancelButton: { backgroundColor: colors.redWash, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 8 },
-  cancelText: { color: colors.red, fontSize: 9, fontWeight: "800" },
-  sessionRow: { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 },
+  subtitle: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  card: { gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: 0, backgroundColor: "transparent", paddingHorizontal: 0, paddingVertical: 14 },
+  sectionTitle: { color: colors.ink, fontSize: 16, fontWeight: "700" },
+  planName: { color: colors.greenDark, fontSize: 22, fontWeight: "800" },
+  label: { color: colors.ink, fontSize: 13, fontWeight: "800", marginTop: 3 },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, color: colors.ink, paddingHorizontal: 13, paddingVertical: 11, fontSize: 15 },
+  meta: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  primaryButton: { minHeight: 48, backgroundColor: colors.green, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
+  primaryButtonText: { color: colors.surface, fontSize: 14, fontWeight: "800" },
+  secondaryButton: { minHeight: 48, backgroundColor: colors.greenWash, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
+  secondaryButtonText: { color: colors.greenDark, fontSize: 14, fontWeight: "800" },
+  cancelButton: { backgroundColor: colors.redWash, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  cancelText: { color: colors.red, fontSize: 12, fontWeight: "800" },
+  signOutButton: { borderWidth: 1, borderColor: colors.redWash, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
+  signOutText: { color: colors.red, fontSize: 14, fontWeight: "800" },
+  sessionRow: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
   sessionCopy: { flex: 1, gap: 2 },
-  sessionTitle: { color: colors.text, fontSize: 10, fontWeight: "800" },
-  error: { color: colors.red, backgroundColor: colors.redWash, borderRadius: 10, padding: 9, fontSize: 10 },
-  notice: { color: colors.greenDark, backgroundColor: colors.greenWash, borderRadius: 10, padding: 9, fontSize: 10, fontWeight: "700" },
-  retry: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
+  sessionTitle: { color: colors.text, fontSize: 13, fontWeight: "800" },
+  error: { color: colors.red, backgroundColor: colors.redWash, borderRadius: 12, padding: 12, fontSize: 13, lineHeight: 18 },
+  notice: { color: colors.greenDark, backgroundColor: colors.greenWash, borderRadius: 12, padding: 12, fontSize: 13, lineHeight: 18, fontWeight: "700" },
+  retry: { color: colors.greenDark, fontSize: 13, fontWeight: "800", paddingVertical: 5 },
 });

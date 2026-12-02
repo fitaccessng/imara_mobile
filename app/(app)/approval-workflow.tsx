@@ -26,6 +26,7 @@ import {
 } from "@/approvals/api";
 import { colors } from "@/ui/theme";
 import { getWorkspaceChoices, getWorkspaceMembers, type WorkspaceMember } from "@/workspaces/api";
+import { PageHeader } from "@/ui/components";
 
 const viewOptions: { value: ApprovalView; label: string }[] = [
   { value: "mine", label: "My requests" },
@@ -258,16 +259,17 @@ export default function ApprovalWorkflowScreen() {
     }));
   }
 
-  if (workspacesQuery.isPending) return <State title="Loading workspaces…" />;
-  if (workspacesQuery.isError) return <State title="Workspaces couldn’t load" detail={message(workspacesQuery.error)} retry={() => void workspacesQuery.refetch()} />;
-  if (!workspace) return <State title="No business workspace" detail="Approvals are available in a workspace you own or have been invited to." />;
-  if (requestsQuery.isPending) return <State title="Loading approvals…" />;
-  if (requestsQuery.isError) return <State title="Approvals couldn’t load" detail={message(requestsQuery.error)} retry={() => void requestsQuery.refetch()} />;
+  if (workspacesQuery.isPending) return <ApprovalState title="Loading workspaces…" />;
+  if (workspacesQuery.isError) return <ApprovalState title="Workspaces couldn’t load" detail={message(workspacesQuery.error)} retry={() => void workspacesQuery.refetch()} />;
+  if (!workspace) return <ApprovalState title="No business workspace" detail="Approvals are available in a workspace you own or have been invited to." />;
+  if (requestsQuery.isPending) return <ApprovalState title="Loading approvals…" />;
+  if (requestsQuery.isError) return <ApprovalState title="Approvals couldn’t load" detail={message(requestsQuery.error)} retry={() => void requestsQuery.refetch()} />;
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Approvals" fallbackHref="/(app)/workspace" />
       <View style={styles.header}>
-        <View style={styles.headerCopy}><Text style={styles.kicker}>THE DECISION DESK</Text><Text style={styles.title}>Approvals</Text><Text style={styles.subtitle}>Keep decisions, reviewers and next steps together.</Text></View>
+        <View style={styles.headerCopy}><Text style={styles.kicker}>THE DECISION DESK</Text><Text style={styles.subtitle}>Keep decisions, reviewers and next steps together.</Text></View>
       </View>
 
       {workspaces.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -409,6 +411,15 @@ function RetryMessage({ text, onPress }: { text: string; onPress: () => void }) 
   return <View style={styles.inlineError}><Text style={styles.error}>{text}</Text><Pressable onPress={onPress}><Text style={styles.link}>Retry</Text></Pressable></View>;
 }
 
+function ApprovalState({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Approvals" fallbackHref="/(app)/workspace" />
+      <State title={title} detail={detail} retry={retry} />
+    </ScrollView>
+  );
+}
+
 function State({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
   return <View style={styles.state}><Text style={styles.sectionTitle}>{title}</Text>{detail ? <Text style={styles.subtitle}>{detail}</Text> : <ActivityIndicator color={colors.green} />}{retry ? <Pressable onPress={retry}><Text style={styles.link}>Try again</Text></Pressable> : null}</View>;
 }
@@ -422,67 +433,67 @@ function message(error: unknown): string {
 }
 
 const styles = StyleSheet.create({
-  page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 18, paddingTop: 16, paddingBottom: 36, gap: 12 },
+  page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 40, gap: 14 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headerCopy: { flex: 1, gap: 4 },
-  kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
-  title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" },
-  subtitle: { color: colors.muted, fontSize: 11, lineHeight: 16 },
-  workspaceLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.1 },
+  title: { color: colors.ink, fontSize: 28, lineHeight: 35, fontWeight: "700" },
+  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  workspaceLabel: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   chipRow: { gap: 7 },
-  chip: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  chip: { minHeight: 40, justifyContent: "center", borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
   chipActive: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  chipText: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   chipTextActive: { color: colors.greenDark },
   statsRow: { flexDirection: "row", gap: 6 },
-  stat: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 9 },
-  statLabel: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.6 },
-  statValue: { color: colors.ink, fontSize: 19, fontWeight: "800", marginTop: 4 },
-  actionsRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 7 },
-  primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, alignItems: "center", justifyContent: "center" },
-  primaryButtonText: { color: colors.surface, fontSize: 9, fontWeight: "800" },
-  secondaryButton: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, alignItems: "center", justifyContent: "center" },
-  secondaryButtonText: { color: colors.greenDark, fontSize: 9, fontWeight: "800" },
-  cancelButton: { borderWidth: 1, borderColor: colors.redWash, backgroundColor: colors.redWash, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, alignItems: "center" },
-  cancelText: { color: colors.red, fontSize: 9, fontWeight: "800" },
+  stat: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 11 },
+  statLabel: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
+  statValue: { color: colors.ink, fontSize: 20, fontWeight: "800", marginTop: 5 },
+  actionsRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  primaryButton: { minHeight: 44, backgroundColor: colors.green, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
+  primaryButtonText: { color: colors.surface, fontSize: 12, fontWeight: "800", textAlign: "center" },
+  secondaryButton: { minHeight: 42, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
+  secondaryButtonText: { color: colors.greenDark, fontSize: 12, fontWeight: "800", textAlign: "center" },
+  cancelButton: { minHeight: 42, borderWidth: 1, borderColor: colors.redWash, backgroundColor: colors.redWash, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
+  cancelText: { color: colors.red, fontSize: 12, fontWeight: "800", textAlign: "center" },
   viewTabs: { flexDirection: "row", gap: 5, borderBottomWidth: 1, borderBottomColor: colors.line, paddingBottom: 6 },
-  viewTab: { flex: 1, borderRadius: 9, alignItems: "center", paddingVertical: 8 },
+  viewTab: { flex: 1, minHeight: 42, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, paddingVertical: 8 },
   viewTabActive: { backgroundColor: colors.greenWash },
-  viewText: { color: colors.muted, fontSize: 8, fontWeight: "700", textAlign: "center" },
+  viewText: { color: colors.muted, fontSize: 11, fontWeight: "700", textAlign: "center" },
   viewTextActive: { color: colors.greenDark },
-  sectionTitle: { color: colors.ink, fontSize: 16, fontWeight: "800", marginTop: 3 },
-  formCard: { gap: 9, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 },
-  label: { color: colors.ink, fontSize: 9, fontWeight: "800", marginTop: 2 },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 9, color: colors.ink, fontSize: 11 },
-  multiline: { minHeight: 65, textAlignVertical: "top" },
-  stageCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 9, gap: 7 },
+  sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: "800", marginTop: 3 },
+  formCard: { gap: 11, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 16 },
+  label: { color: colors.ink, fontSize: 12, fontWeight: "800", marginTop: 3 },
+  input: { minHeight: 46, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, fontSize: 14 },
+  multiline: { minHeight: 84, textAlignVertical: "top" },
+  stageCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 13, padding: 12, gap: 9 },
   stageComplete: { backgroundColor: colors.greenWash },
   stageHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  stageTitle: { color: colors.ink, fontSize: 10, fontWeight: "800" },
+  stageTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
   choiceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  choice: { borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6 },
+  choice: { minHeight: 40, justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   choiceSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  choiceText: { color: colors.muted, fontSize: 8, fontWeight: "700" },
+  choiceText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   choiceTextActive: { color: colors.greenDark },
-  helper: { color: colors.muted, fontSize: 8, lineHeight: 13 },
-  memberOption: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 3 },
+  helper: { color: colors.muted, fontSize: 11, lineHeight: 16 },
+  memberOption: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 },
   memberCopy: { flex: 1, gap: 2 },
-  memberName: { color: colors.text, fontSize: 9, fontWeight: "700" },
-  checkbox: { width: 17, height: 17, borderWidth: 1, borderColor: colors.line, borderRadius: 5, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  memberName: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  checkbox: { width: 20, height: 20, borderWidth: 1, borderColor: colors.line, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   checkboxActive: { backgroundColor: colors.green, borderColor: colors.green },
   checkmark: { color: colors.surface, fontSize: 9, fontWeight: "800" },
-  sourceChoice: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 9, padding: 8 },
+  sourceChoice: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 10 },
   sourceSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
   radio: { width: 15, height: 15, borderRadius: 8, borderWidth: 1, borderColor: colors.line },
   radioSelected: { borderWidth: 5, borderColor: colors.green },
-  fileOption: { flexDirection: "row", alignItems: "center", gap: 7, paddingVertical: 3 },
-  requestCard: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 10 },
+  fileOption: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 6 },
+  requestCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 15, padding: 13 },
   requestSelected: { borderColor: colors.green, backgroundColor: colors.greenWash },
   requestCopy: { flex: 1, gap: 3 },
-  requestTitle: { color: colors.ink, fontSize: 11, fontWeight: "800" },
-  meta: { color: colors.muted, fontSize: 8, lineHeight: 13 },
-  statusBadge: { alignSelf: "flex-start", backgroundColor: colors.sand, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 5 },
-  statusText: { color: colors.ink, fontSize: 7, fontWeight: "800" },
+  requestTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
+  meta: { color: colors.muted, fontSize: 11, lineHeight: 16 },
+  statusBadge: { alignSelf: "flex-start", backgroundColor: colors.sand, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6 },
+  statusText: { color: colors.ink, fontSize: 10, fontWeight: "800" },
   statusGood: { backgroundColor: colors.greenWash },
   statusGoodText: { color: colors.greenDark },
   statusWarning: { backgroundColor: colors.sand },
@@ -490,20 +501,20 @@ const styles = StyleSheet.create({
   statusChangedText: { color: "#775613" },
   statusBad: { backgroundColor: colors.redWash },
   statusBadText: { color: colors.red },
-  empty: { alignItems: "center", gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 18 },
-  emptyTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
-  detailCard: { gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 },
+  empty: { alignItems: "center", gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 22 },
+  emptyTitle: { color: colors.ink, fontSize: 16, fontWeight: "800" },
+  detailCard: { gap: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 16 },
   detailHeader: { flexDirection: "row", alignItems: "flex-start", gap: 7 },
-  description: { color: colors.text, fontSize: 9, lineHeight: 15 },
+  description: { color: colors.text, fontSize: 13, lineHeight: 20 },
   detailSection: { gap: 7, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9 },
   approverRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 6 },
-  attachment: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: 8 },
-  link: { color: colors.greenDark, fontSize: 9, fontWeight: "800" },
-  activityRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  attachment: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 10 },
+  link: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
+  activityRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   activityDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green, marginTop: 4 },
-  actionPanel: { gap: 7, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9 },
-  templateRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 5, borderTopWidth: 1, borderTopColor: colors.line },
-  error: { color: colors.red, fontSize: 9, lineHeight: 14 },
-  inlineError: { gap: 5, padding: 8, borderRadius: 9, backgroundColor: colors.redWash },
-  state: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 9 },
+  actionPanel: { gap: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
+  templateRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line },
+  error: { color: colors.red, fontSize: 13, lineHeight: 19 },
+  inlineError: { gap: 7, padding: 12, borderRadius: 12, backgroundColor: colors.redWash },
+  state: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 10 },
 });

@@ -10,13 +10,40 @@ export type Profile = {
 };
 
 export type DashboardSummary = {
-  storageUsedBytes?: string;
-  storageLimitBytes?: string;
-  fileCount?: number;
-  folderCount?: number;
-  recentFiles?: Array<{ id: string; name: string; mimeType: string; createdAt: string }>;
-  recentFolders?: Array<{ id: string; name: string; createdAt: string }>;
-  [key: string]: unknown;
+  user: Pick<Profile, "id" | "name" | "email" | "emailVerified">;
+  subscription: {
+    plan: string;
+    storage: {
+      usedBytes: string;
+      reservedBytes: string;
+      limitBytes: string;
+      availableBytes: string;
+    };
+  };
+  overview: {
+    documentsCount: number;
+    recentActivity: Array<
+      | {
+          type: "file";
+          id: string;
+          name: string;
+          mimeType: string;
+          sizeBytes: string;
+          folderId: string | null;
+          folderName: string | null;
+          createdAt: string;
+          updatedAt: string;
+        }
+      | {
+          type: "folder";
+          id: string;
+          name: string;
+          parentFolderId: string | null;
+          createdAt: string;
+          updatedAt: string;
+        }
+    >;
+  };
 };
 
 export type SessionItem = {

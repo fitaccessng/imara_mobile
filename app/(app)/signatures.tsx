@@ -4,7 +4,6 @@ import * as Sharing from "expo-sharing";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
 import ViewShot from "react-native-view-shot";
-import Pdf from "react-native-pdf";
 
 import { useAuthStore } from "@/auth/auth-store";
 import {
@@ -23,6 +22,8 @@ import {
 import { downloadAuthenticatedFile } from "@/files/download";
 import { colors } from "@/ui/theme";
 import { getWorkspaceChoices } from "@/workspaces/api";
+import { PageHeader } from "@/ui/components";
+import PdfViewer from "@/ui/PdfViewer";
 
 const consentCopy = "I knowingly adopt this electronic mark as my signature for this document and consent to electronic records and signatures.";
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -222,18 +223,18 @@ export default function SignaturesScreen() {
     }));
   }
 
-  if (workspacesQuery.isPending) return <State title="Loading workspaces…" />;
-  if (workspacesQuery.isError) return <State title="Workspaces couldn’t load" detail={message(workspacesQuery.error)} retry={() => void workspacesQuery.refetch()} />;
-  if (!workspace) return <State title="No business workspace" detail="Signatures are available in a workspace you own or have been invited to." />;
-  if (requestsQuery.isPending) return <State title="Loading signature requests…" />;
-  if (requestsQuery.isError) return <State title="Signature requests couldn’t load" detail={message(requestsQuery.error)} retry={() => void requestsQuery.refetch()} />;
+  if (workspacesQuery.isPending) return <SignatureState title="Loading workspaces…" />;
+  if (workspacesQuery.isError) return <SignatureState title="Workspaces couldn’t load" detail={message(workspacesQuery.error)} retry={() => void workspacesQuery.refetch()} />;
+  if (!workspace) return <SignatureState title="No business workspace" detail="Signatures are available in a workspace you own or have been invited to." />;
+  if (requestsQuery.isPending) return <SignatureState title="Loading signature requests…" />;
+  if (requestsQuery.isError) return <SignatureState title="Signature requests couldn’t load" detail={message(requestsQuery.error)} retry={() => void requestsQuery.refetch()} />;
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Signatures" fallbackHref="/(app)/workspace" />
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={styles.kicker}>DOCUMENT WORKFLOWS</Text>
-          <Text style={styles.title}>Signatures</Text>
           <Text style={styles.subtitle}>Send, review and track signatures with a clear audit trail.</Text>
         </View>
         <Pressable onPress={() => { setError(""); setCreateOpen(true); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>＋ Request</Text></Pressable>
@@ -349,13 +350,10 @@ export default function SignaturesScreen() {
               <Pressable onPress={() => setPreviewOpen(false)} style={styles.previewClose}><Text style={styles.previewCloseText}>Close</Text></Pressable>
             </View>
             {previewUri ? (
-              <Pdf
-                source={{ uri: previewUri, cache: true }}
-                trustAllCerts={false}
-                enablePaging
-                enableAntialiasing
+              <PdfViewer
+                uri={previewUri}
                 style={styles.pdfViewer}
-                onError={(error) => setDownloadError(error?.message ? String(error.message) : "This PDF could not be rendered.")}
+                onError={(cause) => setDownloadError(cause instanceof Error && cause.message ? cause.message : "This PDF could not be rendered.")}
               />
             ) : <State title="Preparing document…" />}
             <View style={styles.previewActions}>
@@ -508,6 +506,15 @@ function RetryMessage({ text, onPress }: { text: string; onPress: () => void }) 
   return <View style={styles.inlineError}><Text style={styles.error}>{text}</Text><Pressable onPress={onPress}><Text style={styles.link}>Retry</Text></Pressable></View>;
 }
 
+function SignatureState({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Signatures" fallbackHref="/(app)/workspace" />
+      <State title={title} detail={detail} retry={retry} />
+    </ScrollView>
+  );
+}
+
 function State({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
   return <View style={styles.state}><Text style={styles.sectionTitle}>{title}</Text>{detail ? <Text style={styles.subtitle}>{detail}</Text> : <ActivityIndicator color={colors.green} />}{retry ? <Pressable onPress={retry}><Text style={styles.link}>Try again</Text></Pressable> : null}</View>;
 }
@@ -528,31 +535,31 @@ const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 18, paddingTop: 16, paddingBottom: 36, gap: 12 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
   headerCopy: { flex: 1, gap: 4 },
-  kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
+  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.1 },
   title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" },
-  subtitle: { color: colors.muted, fontSize: 11, lineHeight: 16 },
-  workspaceLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  workspaceLabel: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   chipRow: { gap: 7 },
   chip: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   chipActive: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  chipText: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   chipTextActive: { color: colors.greenDark },
-  primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
-  primaryButtonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
+  primaryButton: { minHeight: 44, backgroundColor: colors.green, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
+  primaryButtonText: { color: colors.surface, fontSize: 12, fontWeight: "800" },
   disabled: { opacity: 0.5 },
-  secondaryButton: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, alignItems: "center", justifyContent: "center" },
-  secondaryButtonText: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
-  cancelButton: { borderWidth: 1, borderColor: colors.redWash, backgroundColor: colors.redWash, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, alignItems: "center", justifyContent: "center" },
-  cancelText: { color: colors.red, fontSize: 10, fontWeight: "800" },
+  secondaryButton: { minHeight: 44, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
+  secondaryButtonText: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
+  cancelButton: { minHeight: 44, borderWidth: 1, borderColor: colors.redWash, backgroundColor: colors.redWash, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
+  cancelText: { color: colors.red, fontSize: 12, fontWeight: "800" },
   sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: "800", marginTop: 3 },
   requestCard: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 13, padding: 11 },
   requestSelected: { borderColor: colors.green, backgroundColor: colors.greenWash },
   requestCopy: { flex: 1, gap: 4 },
-  requestTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
-  meta: { color: colors.muted, fontSize: 9, lineHeight: 14 },
+  requestTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
+  meta: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   statusBadge: { alignSelf: "flex-start", backgroundColor: colors.sand, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 5 },
-  statusText: { color: colors.ink, fontSize: 8, fontWeight: "800" },
+  statusText: { color: colors.ink, fontSize: 10, fontWeight: "800" },
   statusSuccess: { backgroundColor: colors.greenWash },
   statusSuccessText: { color: colors.greenDark },
   statusDanger: { backgroundColor: colors.redWash },
@@ -567,28 +574,28 @@ const styles = StyleSheet.create({
   stepBadge: { width: 23, height: 23, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.greenWash },
   stepText: { color: colors.greenDark, fontSize: 9, fontWeight: "800" },
   signerCopy: { flex: 1, gap: 2 },
-  signerName: { color: colors.text, fontSize: 10, fontWeight: "700" },
-  signPanel: { gap: 8, borderRadius: 12, backgroundColor: colors.greenWash, padding: 11, marginTop: 3 },
-  signTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
-  label: { color: colors.ink, fontSize: 10, fontWeight: "800", marginTop: 2 },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12 },
+  signerName: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  signPanel: { gap: 10, borderRadius: 14, backgroundColor: colors.greenWash, padding: 14, marginTop: 3 },
+  signTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
+  label: { color: colors.ink, fontSize: 12, fontWeight: "800", marginTop: 2 },
+  input: { minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 11, color: colors.ink, fontSize: 14 },
   consentRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 2 },
   checkbox: { width: 18, height: 18, borderWidth: 1, borderColor: colors.line, borderRadius: 5, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   checkboxActive: { backgroundColor: colors.green, borderColor: colors.green },
   checkmark: { color: colors.surface, fontSize: 10, fontWeight: "800" },
-  consentText: { flex: 1, color: colors.text, fontSize: 9, lineHeight: 14 },
+  consentText: { flex: 1, color: colors.text, fontSize: 12, lineHeight: 18 },
   declinePanel: { gap: 7, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, marginTop: 2 },
-  successText: { color: colors.greenDark, fontSize: 10, fontWeight: "700" },
-  legalNote: { color: colors.muted, fontSize: 8, lineHeight: 13 },
-  error: { color: colors.red, fontSize: 10, lineHeight: 15 },
-  link: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
+  successText: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
+  legalNote: { color: colors.muted, fontSize: 10, lineHeight: 15 },
+  error: { color: colors.red, fontSize: 12, lineHeight: 18 },
+  link: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
   inlineError: { gap: 6, backgroundColor: colors.redWash, borderRadius: 10, padding: 9 },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(12, 31, 24, 0.42)" },
   sheet: { maxHeight: "92%", backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 9, paddingBottom: 22 },
   grabber: { width: 40, height: 4, borderRadius: 3, backgroundColor: colors.line, alignSelf: "center", marginBottom: 12 },
   sheetContent: { gap: 9, paddingBottom: 10 },
   sheetTitle: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: "800" },
-  helper: { color: colors.muted, fontSize: 9, lineHeight: 14 },
+  helper: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   signaturePadWrap: { gap: 7, marginTop: 4 },
   signaturePad: { height: 150, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, overflow: "hidden" },
   signatureCanvas: { flex: 1, backgroundColor: colors.surface },
@@ -598,8 +605,8 @@ const styles = StyleSheet.create({
   previewHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   previewTitleWrap: { flex: 1, gap: 3 },
   previewTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
-  previewClose: { borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 8 },
-  previewCloseText: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
+  previewClose: { minHeight: 44, justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 9 },
+  previewCloseText: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
   pdfViewer: { flex: 1, width: "100%", backgroundColor: colors.background },
   previewActions: { paddingHorizontal: 16, paddingVertical: 10, alignItems: "flex-end", backgroundColor: colors.surface },
   sourceChoice: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1, borderRadius: 10, padding: 9 },
@@ -612,7 +619,7 @@ const styles = StyleSheet.create({
   choiceRow: { flexDirection: "row", gap: 7 },
   choice: { borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 8 },
   choiceSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  choiceText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  choiceText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   choiceTextSelected: { color: colors.greenDark },
   formFooter: { flexDirection: "row", gap: 8, marginTop: 3 },
   state: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 10 },

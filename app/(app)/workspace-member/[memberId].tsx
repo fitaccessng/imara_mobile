@@ -14,6 +14,7 @@ import {
   type WorkspaceActivity,
   type WorkspaceRole,
 } from "@/workspaces/api";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 export default function WorkspaceMemberScreen() {
@@ -108,21 +109,21 @@ export default function WorkspaceMemberScreen() {
   const mayManageAdmin = isOwner || member?.role !== "ADMIN";
   const availableRoles: WorkspaceRole[] = ["STAFF", "MANAGER", ...(isOwner ? ["ADMIN" as const] : [])];
 
-  if (workspacesQuery.isPending || (canManage && memberQuery.isPending)) return <State title="Loading member…" />;
-  if (workspacesQuery.isError) return <State title="Workspace could not load" detail={message(workspacesQuery.error)} />;
-  if (!workspace) return <State title="Workspace not found" detail="Return to the team list and select a workspace." />;
-  if (!canManage) return <State title="Member details are restricted" detail="Only workspace owners and administrators can view and manage member records." />;
-  if (memberQuery.isError) return <State title="Member details couldn’t load" detail={message(memberQuery.error)} retry={() => void memberQuery.refetch()} />;
-  if (!member) return <State title="Member not found" detail="This member may have been removed from the workspace." />;
+  if (workspacesQuery.isPending || (canManage && memberQuery.isPending)) return <MemberState title="Loading member…" workspaceId={workspaceId} />;
+  if (workspacesQuery.isError) return <MemberState title="Workspace could not load" detail={message(workspacesQuery.error)} workspaceId={workspaceId} />;
+  if (!workspace) return <MemberState title="Workspace not found" detail="Return to the team list and select a workspace." workspaceId={workspaceId} />;
+  if (!canManage) return <MemberState title="Member details are restricted" detail="Only workspace owners and administrators can view and manage member records." workspaceId={workspaceId} />;
+  if (memberQuery.isError) return <MemberState title="Member details couldn’t load" detail={message(memberQuery.error)} retry={() => void memberQuery.refetch()} workspaceId={workspaceId} />;
+  if (!member) return <MemberState title="Member not found" detail="This member may have been removed from the workspace." workspaceId={workspaceId} />;
 
   const displayName = member.displayName?.trim() || member.user.name;
   const cannotManage = member.role === "OWNER" || isSelf || !mayManageAdmin;
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title={displayName} fallbackHref="/(app)/workspace-team" />
       <View style={styles.header}>
         <Text style={styles.kicker}>BUSINESS · MEMBER</Text>
-        <Text style={styles.title}>{displayName}</Text>
         <Text style={styles.subtitle}>{member.user.email} · {workspace.name}</Text>
       </View>
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
@@ -209,6 +210,15 @@ function ActivityRow({ item }: { item: WorkspaceActivity }) {
   );
 }
 
+function MemberState({ title, detail, retry, workspaceId }: { title: string; detail?: string; retry?: () => void; workspaceId?: string }) {
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Member details" fallbackHref={workspaceId ? { pathname: "/(app)/workspace-team", params: { workspaceId } } : "/(app)/workspace"} />
+      <State title={title} detail={detail} retry={retry} />
+    </ScrollView>
+  );
+}
+
 function State({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
   return (
     <View style={styles.state}>
@@ -239,31 +249,31 @@ function message(error: unknown): string {
 const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 620, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 36, gap: 12 },
   header: { gap: 5 },
-  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.2 },
+  kicker: { color: colors.greenDark, fontSize: 11, fontWeight: "800", letterSpacing: 1.2 },
   title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" },
-  subtitle: { color: colors.muted, fontSize: 12 },
-  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10 },
-  sectionTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
+  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  card: { backgroundColor: "transparent", borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 0, paddingVertical: 13, gap: 10 },
+  sectionTitle: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   infoRow: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  label: { color: colors.muted, fontSize: 11, fontWeight: "700" },
-  value: { color: colors.ink, fontSize: 11, fontWeight: "700" },
-  input: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.background, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, color: colors.ink, fontSize: 12 },
+  label: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+  value: { color: colors.ink, fontSize: 12, fontWeight: "700" },
+  input: { minHeight: 44, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.background, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, fontSize: 14 },
   roleList: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   roleChip: { borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 8 },
   roleSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  roleText: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  roleText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   roleTextSelected: { color: colors.greenDark },
-  primary: { backgroundColor: colors.green, borderRadius: 11, alignItems: "center", paddingVertical: 12 },
-  primaryText: { color: colors.surface, fontSize: 11, fontWeight: "800" },
-  secondary: { backgroundColor: colors.greenWash, borderRadius: 11, alignItems: "center", paddingVertical: 12 },
-  secondaryText: { color: colors.greenDark, fontSize: 11, fontWeight: "800" },
-  danger: { borderWidth: 1, borderColor: colors.redWash, borderRadius: 11, alignItems: "center", paddingVertical: 12 },
-  dangerText: { color: colors.red, fontSize: 11, fontWeight: "800" },
+  primary: { minHeight: 44, backgroundColor: colors.green, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingVertical: 12 },
+  primaryText: { color: colors.surface, fontSize: 12, fontWeight: "800" },
+  secondary: { minHeight: 44, backgroundColor: colors.greenWash, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingVertical: 12 },
+  secondaryText: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
+  danger: { minHeight: 44, borderWidth: 1, borderColor: colors.redWash, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingVertical: 12 },
+  dangerText: { color: colors.red, fontSize: 12, fontWeight: "800" },
   disabled: { opacity: 0.5 },
-  helper: { color: colors.muted, fontSize: 10, lineHeight: 15 },
+  helper: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   error: { color: colors.red, fontSize: 12, lineHeight: 18 },
   activity: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9, gap: 4 },
-  activityTitle: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  activityTitle: { color: colors.text, fontSize: 12, fontWeight: "800" },
   state: { alignItems: "center", gap: 10, padding: 22 },
   back: { color: colors.greenDark, fontSize: 12, fontWeight: "800", textAlign: "center", paddingVertical: 8 },
 });

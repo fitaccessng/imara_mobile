@@ -54,6 +54,9 @@ email verification, and password recovery screens. Registration preserves the
 existing personal/business account choices and optional workspace/referral
 fields. Authentication calls the existing `/api/v1` routes; no backend,
 production database, web-app, or production configuration changes were made.
+The persistent Explore tab links to the existing personal, business, productivity,
+communications, account, and storage screens; workspace overview also links to the
+shared calendar and approvals workflows.
 
 The existing backend issues an HttpOnly session cookie, not an access token.
 The app captures that cookie through a native cookie manager and keeps the
@@ -84,17 +87,41 @@ implemented by the current API contract.
    manager is not bundled with it.
 4. Start Metro with `npm start`.
 
+For browser testing, start Expo web with `npx expo start --web --port 8084`.
+Metro proxies `/api/v1` through the development server to `EXPO_PUBLIC_API_URL`,
+so the browser uses the Expo origin and does not need production CORS changes.
+Restart Expo after changing `.env` or `metro.config.js`. This proxy is development
+only; native builds and production web exports continue to use the configured API
+URL directly.
+
 The API URL is runtime configuration, not a credential. Never put secrets in
 `EXPO_PUBLIC_*` variables. EAS project linking/builds require an authorized
 Expo account and are not configured yet.
 
+## Mobile visual system
+
+Shared colors, status tones, spacing, control sizes, and typography live in
+`src/ui/theme.ts`. Use `src/ui/icons.tsx` for the shared icon family and the
+`PageHeader`, `SectionHeading`, and `EmptyState` primitives in
+`src/ui/components.tsx` for consistent screen hierarchy. Prefer neutral
+surfaces, restrained brand-green accents, and divider-led lists over nested
+cards. Keep actions at least 44 points high, preserve safe-area and keyboard
+behavior in sheets, and check layouts at 320px as well as larger phone widths.
+
+Authentication screens use NativeWind 4 with the shared `imara` Tailwind
+palette. Global utilities are loaded through `global.css` and Metro; use
+`className` for common layout and visual tokens, while retaining `StyleSheet`
+for platform-specific or state-dependent styles.
+
 ## Current validation baseline
 
-- `npm test --prefix mobile` — 22 auth/session, communications, and file API tests pass.
+- `npm test --prefix mobile` — 37 tests pass across 12 suites.
 - `npm run typecheck --prefix mobile` — passes.
 - `npx expo install --check` — dependencies match SDK 58.
 - `EXPO_PUBLIC_API_URL=... npm run export --prefix mobile` — iOS and Android
   JavaScript bundles pass. These are not signed native app builds.
+- `cd mobile/android && ./gradlew :app:assembleRelease` — Android APK builds
+  successfully. The generated APK is debug-signed and is not Play Store-ready.
 - `npm run build --workspace @imara/web` — existing website build passes.
 
 No Android device/emulator is attached. iOS simulators are available, but the

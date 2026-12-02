@@ -12,6 +12,7 @@ import {
   type WorkspaceMemberFolderRule,
   type WorkspacePermissionEffect,
 } from "@/workspaces/api";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 const permissionKeys = [
@@ -133,22 +134,22 @@ export default function WorkspaceMemberPermissionsScreen() {
   }
 
   if (workspacesQuery.isPending || (canManage && (memberQuery.isPending || permissionsQuery.isPending || foldersQuery.isPending))) {
-    return <State title="Loading permissions…" />;
+    return <PermissionState title="Loading permissions…" workspaceId={workspaceId} />;
   }
-  if (workspacesQuery.isError) return <State title="Workspace could not load" detail={message(workspacesQuery.error)} />;
-  if (!workspace) return <State title="Workspace not found" detail="Return to the team page and select a workspace." />;
-  if (!canManage) return <State title="Permission management is restricted" detail="Only workspace owners and administrators can change member folder rules." />;
+  if (workspacesQuery.isError) return <PermissionState title="Workspace could not load" detail={message(workspacesQuery.error)} workspaceId={workspaceId} />;
+  if (!workspace) return <PermissionState title="Workspace not found" detail="Return to the team page and select a workspace." workspaceId={workspaceId} />;
+  if (!canManage) return <PermissionState title="Permission management is restricted" detail="Only workspace owners and administrators can change member folder rules." workspaceId={workspaceId} />;
   if (memberQuery.isError || permissionsQuery.isError || foldersQuery.isError) {
     const reason = memberQuery.error ?? permissionsQuery.error ?? foldersQuery.error;
-    return <State title="Permissions couldn’t load" detail={message(reason)} retry={() => {
+    return <PermissionState title="Permissions couldn’t load" detail={message(reason)} workspaceId={workspaceId} retry={() => {
       void memberQuery.refetch();
       void permissionsQuery.refetch();
       void foldersQuery.refetch();
     }} />;
   }
-  if (!member) return <State title="Member not found" detail="This member may have been removed from the workspace." />;
+  if (!member) return <PermissionState title="Member not found" detail="This member may have been removed from the workspace." workspaceId={workspaceId} />;
   if (member.role === "OWNER" || member.role === "ADMIN") {
-    return <State title="Folder rules do not apply" detail="Owners and administrators have workspace-wide access controlled by their role." />;
+    return <PermissionState title="Folder rules do not apply" detail="Owners and administrators have workspace-wide access controlled by their role." workspaceId={workspaceId} />;
   }
 
   const existingFolders = new Set(rules.map((rule) => rule.folderId));
@@ -157,9 +158,9 @@ export default function WorkspaceMemberPermissionsScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Folder permissions" fallbackHref={{ pathname: "/(app)/workspace-team", params: { workspaceId: workspace.id } }} />
       <View style={styles.header}>
         <Text style={styles.kicker}>BUSINESS · ACCESS CONTROL</Text>
-        <Text style={styles.title}>Folder permissions</Text>
         <Text style={styles.subtitle}>{memberName} · {member.user.email}</Text>
       </View>
       <View style={styles.notice}>
@@ -254,6 +255,15 @@ function PermissionChip({ label, checked, onPress }: { label: string; checked: b
   );
 }
 
+function PermissionState({ title, detail, retry, workspaceId }: { title: string; detail?: string; retry?: () => void; workspaceId?: string }) {
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Folder permissions" fallbackHref={workspaceId ? { pathname: "/(app)/workspace-team", params: { workspaceId } } : "/(app)/workspace"} />
+      <State title={title} detail={detail} retry={retry} />
+    </ScrollView>
+  );
+}
+
 function State({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
   return (
     <View style={styles.state}>
@@ -271,43 +281,43 @@ function message(error: unknown): string {
 const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 620, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 36, gap: 12 },
   header: { gap: 5 },
-  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.2 },
+  kicker: { color: colors.greenDark, fontSize: 11, fontWeight: "800", letterSpacing: 1.2 },
   title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" },
-  subtitle: { color: colors.muted, fontSize: 11 },
+  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   notice: { backgroundColor: colors.greenWash, borderRadius: 14, padding: 13, gap: 5 },
   noticeTitle: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
-  helper: { color: colors.muted, fontSize: 10, lineHeight: 15 },
-  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 13, gap: 10 },
+  helper: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  card: { backgroundColor: "transparent", borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 0, paddingVertical: 12, gap: 10 },
   sectionTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
   rule: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, gap: 9 },
   ruleHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
   ruleCopy: { gap: 3 },
-  folderName: { color: colors.ink, fontSize: 12, fontWeight: "800" },
-  effect: { color: colors.greenDark, fontSize: 10, fontWeight: "700" },
+  folderName: { color: colors.ink, fontSize: 14, fontWeight: "800" },
+  effect: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
   restrict: { color: colors.red },
-  removeRule: { borderWidth: 1, borderColor: colors.redWash, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 6 },
-  removeText: { color: colors.red, fontSize: 9, fontWeight: "800" },
+  removeRule: { minHeight: 40, justifyContent: "center", borderWidth: 1, borderColor: colors.redWash, borderRadius: 8, paddingHorizontal: 11, paddingVertical: 7 },
+  removeText: { color: colors.red, fontSize: 11, fontWeight: "800" },
   effectRow: { flexDirection: "row", gap: 7 },
-  effectButton: { flex: 1, borderWidth: 1, borderColor: colors.line, borderRadius: 9, alignItems: "center", paddingVertical: 8 },
+  effectButton: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingVertical: 9 },
   effectSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  effectButtonText: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  effectButtonText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   effectSelectedText: { color: colors.greenDark },
   permissions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  permissionChip: { borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 7 },
+  permissionChip: { minHeight: 40, justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 8 },
   permissionChecked: { borderColor: colors.green, backgroundColor: colors.greenWash },
-  permissionText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  permissionText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   selectedText: { color: colors.greenDark, fontWeight: "800" },
   inheritRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   checkbox: { width: 18, height: 18, borderWidth: 1, borderColor: colors.line, borderRadius: 5, alignItems: "center", justifyContent: "center" },
   checked: { backgroundColor: colors.green, borderColor: colors.green },
   checkmark: { color: colors.surface, fontSize: 11, fontWeight: "800" },
-  folderChoice: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 9, padding: 10 },
+  folderChoice: { minHeight: 44, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 9, padding: 10 },
   folderSelected: { borderColor: colors.green, backgroundColor: colors.greenWash },
   radio: { color: colors.greenDark, fontSize: 13 },
-  secondary: { backgroundColor: colors.greenWash, borderRadius: 10, paddingVertical: 11, alignItems: "center" },
-  secondaryText: { color: colors.greenDark, fontSize: 11, fontWeight: "800" },
-  primary: { backgroundColor: colors.green, borderRadius: 11, paddingVertical: 13, alignItems: "center" },
-  primaryText: { color: colors.surface, fontSize: 12, fontWeight: "800" },
+  secondary: { minHeight: 44, backgroundColor: colors.greenWash, borderRadius: 10, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
+  secondaryText: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
+  primary: { minHeight: 44, backgroundColor: colors.green, borderRadius: 11, paddingVertical: 13, alignItems: "center", justifyContent: "center" },
+  primaryText: { color: colors.surface, fontSize: 13, fontWeight: "800" },
   disabled: { opacity: 0.5 },
   error: { color: colors.red, fontSize: 12, lineHeight: 18 },
   state: { alignItems: "center", gap: 9, padding: 22 },

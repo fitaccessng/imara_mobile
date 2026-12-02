@@ -11,6 +11,7 @@ import {
   type WorkspaceInvitation,
   type WorkspaceInvitationStatus,
 } from "@/workspaces/api";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 type StatusFilter = "ALL" | WorkspaceInvitationStatus;
@@ -69,9 +70,9 @@ export default function WorkspaceInvitationsScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Invitations" fallbackHref="/(app)/workspace-team" />
       <View style={styles.header}>
         <Text style={styles.kicker}>BUSINESS · PEOPLE</Text>
-        <Text style={styles.title}>Invitations</Text>
         <Text style={styles.subtitle}>Track pending, accepted, expired, and revoked team invitations.</Text>
       </View>
       {workspacesQuery.isPending ? <ActivityIndicator color={colors.green} /> : null}
@@ -120,9 +121,6 @@ export default function WorkspaceInvitationsScreen() {
           ) : null}
         </View>
       ) : null}
-      <Link href={{ pathname: "/(app)/workspace-team", params: { workspaceId: workspaceId ?? "" } }} asChild>
-        <Pressable><Text style={styles.back}>Back to team</Text></Pressable>
-      </Link>
     </ScrollView>
   );
 }
@@ -208,7 +206,7 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
   chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   chipTextSelected: { color: colors.greenDark },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 17, padding: 14, gap: 12 },
+  card: { backgroundColor: "transparent", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: 0, paddingHorizontal: 0, paddingVertical: 13, gap: 12 },
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sectionTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
   primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingHorizontal: 15, paddingVertical: 9 },
@@ -233,6 +231,6 @@ const styles = StyleSheet.create({
   dangerText: { color: colors.red, fontSize: 10, fontWeight: "800" },
   empty: { color: colors.muted, fontSize: 12, lineHeight: 18, paddingVertical: 12 },
   error: { color: colors.red, fontSize: 12, lineHeight: 18 },
-  state: { alignItems: "center", gap: 9, backgroundColor: colors.surface, padding: 18, borderRadius: 16 },
+  state: { alignItems: "center", gap: 9, backgroundColor: "transparent", paddingVertical: 18, borderRadius: 0 },
   back: { color: colors.greenDark, fontSize: 12, fontWeight: "800", textAlign: "center", paddingVertical: 8 },
 });

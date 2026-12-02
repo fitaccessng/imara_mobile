@@ -5,7 +5,7 @@ import * as Sharing from "expo-sharing";
 import { File as LocalFile } from "expo-file-system";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { BrandMark } from "@/ui/components";
+import { PageHeader } from "@/ui/components";
 import { downloadPersonalFile } from "@/files/download";
 import {
   getDuplicateFiles,
@@ -90,10 +90,7 @@ export default function SmartFilesScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} style={styles.screen}>
-      <View style={styles.header}>
-        <View><Text style={styles.kicker}>FILE INTELLIGENCE</Text><Text style={styles.title}>Smart library</Text></View>
-        <BrandMark />
-      </View>
+      <PageHeader title="Smart library" fallbackHref="/(app)/files" />
       <Text style={styles.subtitle}>Files are grouped by their details. Exact duplicates are surfaced for review, never removed automatically.</Text>
       {library.isPending ? (
         <View style={styles.state}><ActivityIndicator color={colors.green} /><Text style={styles.body}>Organizing your library…</Text></View>
@@ -253,59 +250,59 @@ function formatDate(value: string): string {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  page: { width: "100%", maxWidth: 620, alignSelf: "center", paddingHorizontal: 22, paddingTop: 20, paddingBottom: 36, gap: 16 },
+  page: { width: "100%", maxWidth: 620, alignSelf: "center", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40, gap: 18 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.2 },
   title: { color: colors.ink, fontSize: 30, lineHeight: 36, fontWeight: "700", marginTop: 6 },
-  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 20 },
+  subtitle: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   stats: { flexDirection: "row", gap: 8 },
   stat: { flex: 1, backgroundColor: colors.surface, borderRadius: 13, borderColor: colors.line, borderWidth: 1, padding: 11, gap: 7 },
-  statLabel: { color: colors.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.6 },
-  statValue: { color: colors.ink, fontSize: 16, fontWeight: "700" },
-  notice: { color: colors.greenDark, fontSize: 13 },
-  error: { color: colors.red, fontSize: 13, lineHeight: 18 },
+  statLabel: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.6 },
+  statValue: { color: colors.ink, fontSize: 17, fontWeight: "700" },
+  notice: { color: colors.greenDark, fontSize: 14 },
+  error: { color: colors.red, fontSize: 14, lineHeight: 20 },
   tabs: { flexDirection: "row", backgroundColor: colors.surface, padding: 4, borderRadius: 13, borderWidth: 1, borderColor: colors.line },
-  tab: { flex: 1, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
+  tab: { flex: 1, minHeight: 44, borderRadius: 10, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
   tabSelected: { backgroundColor: colors.greenWash },
-  tabText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+  tabText: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   tabTextSelected: { color: colors.greenDark },
   filters: { gap: 7, paddingVertical: 2 },
-  filter: { backgroundColor: colors.surface, borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 11, paddingVertical: 8 },
+  filter: { minHeight: 40, justifyContent: "center", backgroundColor: colors.surface, borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, paddingVertical: 9 },
   filterSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  filterText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+  filterText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   filterTextSelected: { color: colors.greenDark },
-  list: { gap: 10 },
-  card: { backgroundColor: colors.surface, borderRadius: 17, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10 },
+  list: { gap: 0 },
+  card: { backgroundColor: "transparent", borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 0, paddingVertical: 13, gap: 10 },
   fileHeader: { flexDirection: "row", alignItems: "center", gap: 11 },
   fileGlyph: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.greenWash, alignItems: "center", justifyContent: "center" },
   fileGlyphText: { color: colors.greenDark, fontSize: 9, fontWeight: "800" },
   fileCopy: { flex: 1, gap: 4 },
-  cardTitle: { color: colors.ink, fontSize: 14, fontWeight: "700" },
-  body: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  cardTitle: { color: colors.ink, fontSize: 15, fontWeight: "700" },
+  body: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   metadata: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  metaLabel: { color: colors.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.7 },
+  metaLabel: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
   categoryChip: { backgroundColor: colors.greenWash, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6 },
-  categoryText: { color: colors.greenDark, fontSize: 10, fontWeight: "700" },
-  updated: { color: colors.muted, fontSize: 10, marginLeft: "auto" },
+  categoryText: { color: colors.greenDark, fontSize: 11, fontWeight: "700" },
+  updated: { color: colors.muted, fontSize: 11, marginLeft: "auto" },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  tag: { color: colors.text, backgroundColor: colors.background, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5, fontSize: 10 },
+  tag: { color: colors.text, backgroundColor: colors.background, borderRadius: 7, paddingHorizontal: 9, paddingVertical: 6, fontSize: 11 },
   actions: { flexDirection: "row", gap: 16, borderTopColor: colors.line, borderTopWidth: 1, paddingTop: 8 },
-  textAction: { paddingVertical: 5 },
-  textActionLabel: { color: colors.greenDark, fontSize: 11, fontWeight: "700" },
+  textAction: { minHeight: 40, justifyContent: "center", paddingHorizontal: 4 },
+  textActionLabel: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
   state: { alignItems: "center", padding: 24, gap: 10 },
   retry: { backgroundColor: colors.greenWash, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9 },
   retryText: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
-  empty: { borderWidth: 1, borderColor: colors.line, borderRadius: 17, padding: 22, alignItems: "center", gap: 8 },
+  empty: { borderWidth: 0, borderRadius: 0, paddingVertical: 18, alignItems: "center", gap: 8 },
   duplicateRow: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9, gap: 4 },
   fingerprint: { color: colors.muted, fontSize: 10, letterSpacing: 0.4 },
   back: { backgroundColor: colors.ink, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
   backText: { color: colors.surface, fontSize: 14, fontWeight: "700" },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(12, 31, 24, 0.42)" },
-  editor: { backgroundColor: colors.background, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 22, paddingTop: 11, paddingBottom: 26, gap: 13 },
+  editor: { backgroundColor: colors.background, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 22, paddingTop: 14, paddingBottom: 28, gap: 14 },
   grabber: { width: 42, height: 4, borderRadius: 4, backgroundColor: colors.line, alignSelf: "center", marginBottom: 3 },
   editorTitle: { color: colors.ink, fontSize: 19, fontWeight: "700" },
-  label: { color: colors.ink, fontSize: 12, fontWeight: "700" },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface, paddingHorizontal: 13, paddingVertical: 12, color: colors.ink, fontSize: 14 },
+  label: { color: colors.ink, fontSize: 13, fontWeight: "700" },
+  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface, paddingHorizontal: 13, paddingVertical: 12, color: colors.ink, fontSize: 15 },
   footer: { flexDirection: "row", gap: 10 },
   secondary: { flex: 1, borderRadius: 13, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingVertical: 13, alignItems: "center" },
   secondaryText: { color: colors.ink, fontWeight: "700", fontSize: 13 },

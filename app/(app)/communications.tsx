@@ -23,9 +23,11 @@ export default function CommunicationsScreen() {
       <View style={styles.cardGrid}>
         {items.map((item) => (
           <Link key={item.title} href={item.route as any} asChild>
-            <Pressable style={styles.card}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardDetail}>{item.detail}</Text>
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.card, pressed ? styles.cardPressed : null]}>
+              <View style={styles.cardCopy}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Text style={styles.cardDetail}>{item.detail}</Text>
+              </View>
               <Text style={styles.cardArrow}>›</Text>
             </Pressable>
           </Link>
@@ -65,13 +67,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
+    minHeight: 88,
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.surface,
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 18,
-    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 14,
   },
+  cardPressed: { backgroundColor: colors.greenWash, borderColor: colors.green },
+  cardCopy: { flex: 1, gap: 5 },
   cardTitle: {
     color: colors.ink,
     fontSize: 18,
@@ -86,6 +94,5 @@ const styles = StyleSheet.create({
     color: colors.greenDark,
     fontSize: 22,
     fontWeight: "700",
-    alignSelf: "flex-end",
   },
 });

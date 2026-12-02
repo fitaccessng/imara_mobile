@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { getWorkspaceChoices, getWorkspaceFolderChoices, inviteWorkspaceMember, type WorkspaceRole } from "@/workspaces/api";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 const presets = {
@@ -103,9 +104,9 @@ export default function WorkspaceInviteScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Invite a teammate" fallbackHref="/(app)/workspace-team" />
       <View style={styles.header}>
         <Text style={styles.kicker}>BUSINESS · INVITATIONS</Text>
-        <Text style={styles.title}>Invite a teammate</Text>
         <Text style={styles.subtitle}>Send a secure invitation and start with the right level of access.</Text>
       </View>
       {workspacesQuery.isPending ? <ActivityIndicator color={colors.green} /> : null}
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
   chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   chipTextSelected: { color: colors.greenDark },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 17, padding: 15, gap: 10 },
+  card: { backgroundColor: "transparent", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: 0, paddingHorizontal: 0, paddingVertical: 13, gap: 10 },
   step: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
   sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   input: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.background, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 11, fontSize: 13, color: colors.ink },

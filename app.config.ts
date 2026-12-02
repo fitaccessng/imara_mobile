@@ -7,7 +7,8 @@ const config: ExpoConfig = {
   version: "0.1.0",
   orientation: "portrait",
   userInterfaceStyle: "light",
-  platforms: ["ios", "android"],
+  icon: "./assets/images/imara-icon.png",
+  platforms: ["ios", "android", "web"],
   newArchEnabled: true,
   plugins: [
     "expo-router",
@@ -26,7 +27,15 @@ const config: ExpoConfig = {
     ],
     "expo-sharing",
     "expo-secure-store",
-    "expo-splash-screen",
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/images/imara-symbol.png",
+        imageWidth: 160,
+        resizeMode: "contain",
+        backgroundColor: "#FFFFFF",
+      },
+    ],
     "expo-sqlite",
     "react-native-blob-util",
     [
@@ -59,6 +68,10 @@ const config: ExpoConfig = {
   },
   android: {
     package: "space.useimara.mobile",
+    adaptiveIcon: {
+      foregroundImage: "./assets/images/imara-symbol.png",
+      backgroundColor: "#EFF7F0",
+    },
     predictiveBackGestureEnabled: true,
     intentFilters: [
       {

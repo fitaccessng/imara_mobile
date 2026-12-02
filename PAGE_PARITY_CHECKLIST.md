@@ -72,7 +72,7 @@ Protected routes are declared in `apps/web/src/App.tsx` and rendered inside
 
 | Web route(s) | Website page/workflow | Mobile route | Status |
 | --- | --- | --- | --- |
-| `/dashboard`, `/dashboard/storage` | Overview and storage summary | `/(app)` | Shell only; dashboard metrics/recent items are sample data |
+| `/dashboard`, `/dashboard/storage` | Overview and storage summary | `/(app)` | Partial; live storage, recent activity and announcements use existing APIs; live-account/device verification pending |
 | `/files`, `/my-files`, `/all-files`, `/folders` | Personal file/folder browser | `/(app)/files` | Partial; live list, folder navigation/creation, upload, favorite, soft delete, native download/preview, public-share links, and folder favorite/rename/move/delete controls are wired; personal file rename/move APIs are absent |
 | `/folders/:folderId` | Open folder; redirects to file browser with folder selection | `/(app)/files?folderId=...` | Partial; favorite/search folder results open by ID and name |
 | `/search` | Search results | `/(app)/file-search` | Partial; live file/folder search, folder navigation, file preview and export |
@@ -80,6 +80,7 @@ Protected routes are declared in `apps/web/src/App.tsx` and rendered inside
 | `/favorites`, `/starred` | Favorite files/folders | `/(app)/file-favorites` | Partial; live file and folder favorites/removal |
 | `/trash` | Trash, restore and permanent delete | `/(app)/file-trash` | Partial; live restore/permanent-delete actions; folder trash is not shown |
 | `/notifications` | Personal notifications and mark-read | `/(app)/notifications` | Integrated; requires device and API verification |
+| `/announcements` | Workspace announcements and mark-read | `/(app)/announcements` | Partial; live announcement content, unread state, mark-read and pull-to-refresh are wired; audience/device verification pending |
 | `/calendar` | Personal events and event management | `/(app)/calendar` | Live event list, month/day navigation, create/edit/delete, reminders and details; tests and Expo exports pass, device verification pending |
 
 ### Personal file interaction checklist

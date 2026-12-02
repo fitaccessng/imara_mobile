@@ -25,7 +25,7 @@ export default function InvitationAcceptRoute() {
   if (status !== "signedIn") return <State title="Sign in to accept" detail="Use the email address that received this workspace invitation." />;
 
   return (
-    <View style={styles.page}>
+    <View className="screen-root justify-start bg-imara-canvas p-[18px]">
       <View style={styles.card}>
         <Text style={styles.kicker}>WORKSPACE INVITATION</Text>
         <Text style={styles.title}>Join the workspace</Text>
@@ -42,5 +42,5 @@ function State({ title, detail }: { title: string; detail?: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background, padding: 18, justifyContent: "center" }, state: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 24 }, card: { gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, padding: 20 }, kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 }, title: { color: colors.ink, fontSize: 24, lineHeight: 30, fontWeight: "800" }, subtitle: { color: colors.muted, fontSize: 11, lineHeight: 17 }, primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingVertical: 12, alignItems: "center" }, primaryButtonText: { color: colors.surface, fontSize: 11, fontWeight: "800" }, error: { color: colors.red, backgroundColor: colors.redWash, borderRadius: 9, padding: 9, fontSize: 10 }, success: { color: colors.greenDark, backgroundColor: colors.greenWash, borderRadius: 9, padding: 9, fontSize: 10, fontWeight: "700" },
+  state: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 24 }, card: { gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, padding: 20 }, kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 }, title: { color: colors.ink, fontSize: 24, lineHeight: 30, fontWeight: "800" }, subtitle: { color: colors.muted, fontSize: 11, lineHeight: 17 }, primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingVertical: 12, alignItems: "center" }, primaryButtonText: { color: colors.surface, fontSize: 11, fontWeight: "800" }, error: { color: colors.red, backgroundColor: colors.redWash, borderRadius: 9, padding: 9, fontSize: 10 }, success: { color: colors.greenDark, backgroundColor: colors.greenWash, borderRadius: 9, padding: 9, fontSize: 10, fontWeight: "700" },
 });

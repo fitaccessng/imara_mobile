@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { getChatMessages, sendChatMessage } from "@/communications/api";
 import { useAuthStore } from "@/auth/auth-store";
-import { Notice, TextLink } from "@/ui/components";
+import { Notice, PageHeader, TextLink } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 function singleParam(value: string | string[] | undefined): string | null {
@@ -42,6 +42,7 @@ export default function ConversationScreen() {
   if (!workspaceId || !conversationId) {
     return (
       <View style={styles.page}>
+        <PageHeader title="Conversation" fallbackHref="/(app)/chat" />
         <Notice>This conversation link is incomplete. Return to chat and choose a conversation again.</Notice>
       </View>
     );
@@ -50,11 +51,7 @@ export default function ConversationScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-        <Text style={styles.kicker}>WORKSPACE CONVERSATION</Text>
-        <Text style={styles.title}>Messages</Text>
-        <Link href="/(app)/chat" asChild>
-          <Pressable><Text style={styles.backLink}>Back to conversations</Text></Pressable>
-        </Link>
+        <PageHeader title="Conversation" fallbackHref="/(app)/chat" />
         {messages.isPending ? <Text style={styles.message}>Loading messages…</Text> : null}
         {messages.isError ? (
           <>

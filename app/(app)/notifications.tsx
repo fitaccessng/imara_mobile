@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ApiError } from "@/api/client";
 import { useAuthStore } from "@/auth/auth-store";
@@ -10,7 +9,7 @@ import {
   markWorkspaceNotificationRead,
   type NotificationItem,
 } from "@/communications/api";
-import { Notice, TextLink } from "@/ui/components";
+import { EmptyState, Notice, PageHeader, TextLink } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 export default function NotificationsScreen() {
@@ -29,13 +28,30 @@ export default function NotificationsScreen() {
         : markNotificationRead(item.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["communications", userId, "notifications"] }),
   });
+  const unreadCount = notifications.data?.filter((item) => !item.readAt).length ?? 0;
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-      <View style={styles.header}>
-        <Text style={styles.kicker}>NOTIFICATIONS</Text>
-        <Text style={styles.title}>Inbox</Text>
-      </View>
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.page}
+      refreshControl={
+        <RefreshControl
+          refreshing={notifications.isRefetching && !notifications.isPending}
+          onRefresh={() => void notifications.refetch()}
+          tintColor={colors.green}
+        />
+      }
+    >
+      <PageHeader
+        title="Inbox"
+        subtitle="Account and personal-space alerts."
+        fallbackHref="/(app)/communications"
+      />
+      {notifications.isSuccess ? (
+        <Text accessibilityLiveRegion="polite" style={styles.summary}>
+          {unreadCount ? `${unreadCount} unread notifications` : "You’re all caught up"}
+        </Text>
+      ) : null}
 
       {notifications.isPending ? <Text style={styles.message}>Loading your notifications…</Text> : null}
       {notifications.isError ? (
@@ -48,10 +64,11 @@ export default function NotificationsScreen() {
         <Notice>{markRead.error instanceof ApiError ? markRead.error.message : "Could not update notification."}</Notice>
       ) : null}
       {notifications.isSuccess && notifications.data.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>You’re all caught up</Text>
-          <Text style={styles.emptyBody}>New account and personal-space alerts will appear here.</Text>
-        </View>
+        <EmptyState
+          title="You’re all caught up"
+          description="New account and personal-space alerts will appear here."
+          icon="reminder"
+        />
       ) : null}
       {notifications.data?.map((item) => (
         <View key={item.id} style={[styles.card, item.readAt ? styles.readCard : null]}>
@@ -75,11 +92,6 @@ export default function NotificationsScreen() {
         </View>
       ))}
 
-      <Link href="/(app)/communications" asChild>
-        <Pressable>
-          <Text style={styles.link}>Back to communications</Text>
-        </Pressable>
-      </Link>
     </ScrollView>
   );
 }
@@ -94,14 +106,9 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
     gap: 14,
   },
-  header: { gap: 8, marginBottom: 4 },
-  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.2 },
-  title: { color: colors.ink, fontSize: 30, lineHeight: 36, fontWeight: "700", letterSpacing: -0.5 },
+  summary: { color: colors.greenDark, fontSize: 12, fontWeight: "700", paddingHorizontal: 4 },
   message: { color: colors.muted, fontSize: 14, textAlign: "center", paddingVertical: 20 },
-  empty: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 20, gap: 6 },
-  emptyTitle: { color: colors.ink, fontSize: 16, fontWeight: "700" },
-  emptyBody: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 8 },
+  card: { backgroundColor: "transparent", borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 0, paddingVertical: 13, gap: 8 },
   readCard: { opacity: 0.72 },
   itemHeader: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
   itemTitle: { color: colors.ink, fontSize: 14, fontWeight: "700", textTransform: "capitalize", flex: 1 },

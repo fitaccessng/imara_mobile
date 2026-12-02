@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import * as Sharing from "expo-sharing";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { BrandMark } from "@/ui/components";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 import {
   createPersonalFolder,
@@ -118,13 +118,7 @@ export default function FilesScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} style={styles.screen}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.kicker}>PERSONAL FILES</Text>
-          <Text style={styles.title}>{folderStack.at(-1)?.name ?? "Your files"}</Text>
-        </View>
-        <BrandMark />
-      </View>
+      <PageHeader title={folderStack.at(-1)?.name ?? "Your files"} fallbackHref="/(app)" />
 
       <View style={styles.actionRow}>
         <Pressable accessibilityRole="button" onPress={pickAndUploadFile} style={styles.primaryAction} disabled={uploadFile.isPending}>
@@ -349,7 +343,7 @@ const styles = StyleSheet.create({
   primaryAction: {
     flex: 1,
     backgroundColor: colors.green,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 13,
@@ -357,24 +351,26 @@ const styles = StyleSheet.create({
   primaryActionText: { color: colors.surface, fontSize: 14, fontWeight: "700" },
   secondaryAction: {
     borderColor: colors.line,
-    borderWidth: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    backgroundColor: "transparent",
+    borderRadius: 0,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 18,
   },
   secondaryActionText: { color: colors.ink, fontSize: 14, fontWeight: "700" },
-  collectionLinks: { flexDirection: "row", gap: 10 },
+  collectionLinks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   collectionLink: {
-    backgroundColor: colors.surface,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 13,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    backgroundColor: "transparent",
+    borderColor: "transparent",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderRadius: 0,
+    flexGrow: 1,
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 9,
   },
-  collectionLinkText: { color: colors.greenDark, fontSize: 13, fontWeight: "700" },
+  collectionLinkText: { color: colors.greenDark, fontSize: 12, fontWeight: "700" },
   createFolder: { flexDirection: "row", gap: 8 },
   input: {
     flex: 1,
@@ -387,7 +383,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
     fontSize: 14,
   },
-  createButton: { backgroundColor: colors.greenWash, borderRadius: 12, justifyContent: "center", paddingHorizontal: 13 },
+  createButton: { backgroundColor: colors.greenWash, borderRadius: 10, justifyContent: "center", paddingHorizontal: 13 },
   createButtonText: { color: colors.greenDark, fontWeight: "700", fontSize: 12 },
   backFolder: { alignSelf: "flex-start", paddingVertical: 4 },
   backFolderText: { color: colors.greenDark, fontSize: 14, fontWeight: "700" },
@@ -400,15 +396,13 @@ const styles = StyleSheet.create({
   footerLink: { marginTop: 4 },
   openMark: { color: colors.muted, fontSize: 25, marginLeft: 4 },
   rowAction: {
-    minWidth: 54,
+    minWidth: 42,
     minHeight: 44,
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.greenWash,
+    borderRadius: 8,
+    backgroundColor: "transparent",
     paddingHorizontal: 10,
   },
   rowActionPressed: { backgroundColor: colors.green, borderColor: colors.green },
@@ -432,25 +426,26 @@ const styles = StyleSheet.create({
   sheetClose: { alignItems: "center", paddingVertical: 9 },
   sheetCloseText: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   fileList: {
-    gap: 12,
+    gap: 0,
   },
   fileOpen: { flex: 1, minWidth: 0, flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   fileRow: {
     width: "100%",
     minWidth: 0,
-    backgroundColor: colors.surface,
+    backgroundColor: "transparent",
     borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderRadius: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 11,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
   },
   fileType: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -488,9 +483,9 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   backButton: {
-    backgroundColor: colors.ink,
-    borderRadius: 16,
-    paddingVertical: 14,
+    backgroundColor: colors.green,
+    borderRadius: 10,
+    paddingVertical: 12,
     alignItems: "center",
   },
   backText: {

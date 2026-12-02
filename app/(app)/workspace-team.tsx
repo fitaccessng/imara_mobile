@@ -18,6 +18,7 @@ import {
   type WorkspaceMember,
   type WorkspaceMemberStatus,
 } from "@/workspaces/api";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 type MemberFilter = "ALL" | "ACTIVE" | "SUSPENDED";
@@ -146,17 +147,17 @@ export default function WorkspaceTeamScreen() {
     ]);
   }
 
-  if (workspacesQuery.isPending) return <State title="Loading workspaces…" />;
+  if (workspacesQuery.isPending) return <TeamState title="Loading workspaces…" />;
   if (workspacesQuery.isError) {
-    return <State title="Workspaces couldn’t load" detail={message(workspacesQuery.error)} retry={() => void workspacesQuery.refetch()} />;
+    return <TeamState title="Workspaces couldn’t load" detail={message(workspacesQuery.error)} retry={() => void workspacesQuery.refetch()} />;
   }
-  if (!workspace) return <State title="No business workspace" detail="A workspace you own or have been invited to will appear here." />;
+  if (!workspace) return <TeamState title="No business workspace" detail="A workspace you own or have been invited to will appear here." />;
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Your team" fallbackHref="/(app)/workspace" />
       <View style={styles.header}>
         <Text style={styles.kicker}>BUSINESS · PEOPLE</Text>
-        <Text style={styles.title}>Your team</Text>
         <Text style={styles.subtitle}>Manage workspace membership, invitations, and access.</Text>
       </View>
 
@@ -288,18 +289,20 @@ function MemberRow({
   const canManageAdmin = isOwner || member.role !== "ADMIN";
   return (
     <View style={styles.member}>
-      <View style={styles.avatar}><Text style={styles.avatarText}>{initials(name)}</Text></View>
-      <View style={styles.memberMain}>
-        <Link href={{ pathname: "/(app)/workspace-member/[memberId]", params: { memberId: member.id, workspaceId } }} asChild>
-          <Pressable><Text numberOfLines={1} style={styles.memberName}>{name}</Text></Pressable>
-        </Link>
-        <Text numberOfLines={1} style={styles.memberEmail}>{member.user.email}</Text>
-        <Text style={styles.memberMeta}>{roleName(member.role)} · {member.accessibleFolderCount} folders</Text>
-      </View>
-      <View style={[styles.statusPill, member.status === "SUSPENDED" ? styles.statusSuspended : null]}>
-        <Text style={[styles.statusText, member.status === "SUSPENDED" ? styles.statusSuspendedText : null]}>
-          {member.status === "ACTIVE" ? "Active" : "Suspended"}
-        </Text>
+      <View style={styles.memberHead}>
+        <View style={styles.avatar}><Text style={styles.avatarText}>{initials(name)}</Text></View>
+        <View style={styles.memberMain}>
+          <Link href={{ pathname: "/(app)/workspace-member/[memberId]", params: { memberId: member.id, workspaceId } }} asChild>
+            <Pressable><Text numberOfLines={1} style={styles.memberName}>{name}</Text></Pressable>
+          </Link>
+          <Text numberOfLines={1} style={styles.memberEmail}>{member.user.email}</Text>
+          <Text style={styles.memberMeta}>{roleName(member.role)} · {member.accessibleFolderCount} folders</Text>
+        </View>
+        <View style={[styles.statusPill, member.status === "SUSPENDED" ? styles.statusSuspended : null]}>
+          <Text style={[styles.statusText, member.status === "SUSPENDED" ? styles.statusSuspendedText : null]}>
+            {member.status === "ACTIVE" ? "Active" : "Suspended"}
+          </Text>
+        </View>
       </View>
       {canManage && canManageAdmin ? (
         <View style={styles.memberActions}>
@@ -342,6 +345,15 @@ function Metric({ label, value, loading }: { label: string; value?: number; load
       <Text style={styles.metricValue}>{loading ? "—" : value ?? 0}</Text>
       <Text style={styles.metricLabel}>{label}</Text>
     </View>
+  );
+}
+
+function TeamState({ title, detail, retry }: { title: string; detail?: string; retry?: () => void }) {
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <PageHeader title="Your team" fallbackHref="/(app)/workspace" />
+      <State title={title} detail={detail} retry={retry} />
+    </ScrollView>
   );
 }
 
@@ -388,8 +400,8 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
   chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   chipTextSelected: { color: colors.greenDark },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  metric: { flexGrow: 1, flexBasis: "45%", backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 13 },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 0 },
+  metric: { flexGrow: 1, flexBasis: "45%", backgroundColor: "transparent", borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 10 },
   metricValue: { color: colors.ink, fontSize: 22, fontWeight: "800" },
   metricLabel: { color: colors.muted, fontSize: 11, marginTop: 3 },
   actionRow: { flexDirection: "row", gap: 8 },
@@ -397,7 +409,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: colors.surface, fontSize: 12, fontWeight: "800" },
   secondaryButton: { flex: 1, backgroundColor: colors.greenWash, borderRadius: 12, paddingVertical: 13, alignItems: "center" },
   secondaryButtonText: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
-  card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 15, gap: 12 },
+  card: { backgroundColor: "transparent", borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 0, paddingVertical: 13, gap: 12 },
   cardTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   search: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.line, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, fontSize: 13 },
   filters: { flexDirection: "row", gap: 7 },
@@ -405,19 +417,20 @@ const styles = StyleSheet.create({
   filterSelected: { borderColor: colors.green, backgroundColor: colors.greenWash },
   filterText: { color: colors.muted, fontSize: 10, fontWeight: "700" },
   filterTextSelected: { color: colors.greenDark },
-  member: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, gap: 9 },
+  member: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, gap: 10 },
+  memberHead: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   avatar: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.greenWash },
   avatarText: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
-  memberMain: { position: "absolute", left: 50, top: 12, right: 0, minHeight: 40, justifyContent: "center", gap: 2 },
+  memberMain: { flex: 1, minWidth: 0, minHeight: 40, justifyContent: "center", gap: 3 },
   memberName: { color: colors.ink, fontSize: 13, fontWeight: "800" },
   memberEmail: { color: colors.muted, fontSize: 11 },
   memberMeta: { color: colors.muted, fontSize: 10, marginTop: 2 },
-  statusPill: { position: "absolute", right: 0, top: 55, borderRadius: 999, backgroundColor: colors.greenWash, paddingHorizontal: 8, paddingVertical: 4 },
-  statusText: { color: colors.greenDark, fontSize: 9, fontWeight: "800" },
+  statusPill: { borderRadius: 999, backgroundColor: colors.greenWash, paddingHorizontal: 8, paddingVertical: 5 },
+  statusText: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
   statusSuspended: { backgroundColor: colors.sand },
   statusSuspendedText: { color: colors.text },
-  memberActions: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingRight: 76 },
-  smallButton: { borderWidth: 1, borderColor: colors.line, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7 },
+  memberActions: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  smallButton: { minHeight: 40, justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8 },
   smallButtonText: { color: colors.text, fontSize: 10, fontWeight: "700" },
   removeButton: { borderColor: colors.redWash },
   removeText: { color: colors.red },
@@ -427,7 +440,7 @@ const styles = StyleSheet.create({
   activityDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green, marginTop: 5 },
   activityCopy: { flex: 1, gap: 3 },
   activityTitle: { color: colors.text, fontSize: 12, fontWeight: "700" },
-  activityMeta: { color: colors.muted, fontSize: 10 },
+  activityMeta: { color: colors.muted, fontSize: 11 },
   body: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   error: { color: colors.red, fontSize: 12, lineHeight: 18 },
   state: { alignItems: "center", gap: 10, padding: 18, backgroundColor: colors.surface, borderRadius: 16 },

@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "expo-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BrandMark } from "@/ui/components";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 import {
   getPersonalFileCollection,
@@ -68,10 +68,7 @@ export function FileCollectionScreen({ collection }: Props) {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} style={styles.screen}>
-      <View style={styles.header}>
-        <View><Text style={styles.kicker}>{isTrash ? "YOUR LIBRARY" : "SAVED FILES"}</Text><Text style={styles.title}>{title}</Text></View>
-        <BrandMark />
-      </View>
+      <PageHeader title={title} fallbackHref="/(app)/files" />
       <Text style={styles.subtitle}>
         {isTrash ? "Restore files or permanently delete items in your Recycle Bin." : "Files you have marked as favourites."}
       </Text>
@@ -114,7 +111,6 @@ export function FileCollectionScreen({ collection }: Props) {
       ) : (
         <View style={styles.state}><Text style={styles.rowTitle}>{isTrash ? "Nothing in the Recycle Bin" : "No favourites yet"}</Text><Text style={styles.body}>Files and folders you add here will appear in this list.</Text></View>
       )}
-      <Link href="/(app)/files" asChild><Pressable style={styles.back}><Text style={styles.backText}>Back to files</Text></Pressable></Link>
     </ScrollView>
   );
 }
@@ -146,14 +142,11 @@ function formatDate(value?: string | null): string {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   page: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 24, paddingTop: 20, paddingBottom: 36, gap: 16 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.2 },
-  title: { color: colors.ink, fontSize: 30, lineHeight: 36, fontWeight: "700", marginTop: 6 },
   subtitle: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   error: { color: colors.red, fontSize: 13 },
-  list: { gap: 10 },
-  row: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1, borderRadius: 16, padding: 12, flexDirection: "row", alignItems: "center", gap: 10 },
-  fileBadge: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.greenWash },
+  list: { gap: 0 },
+  row: { backgroundColor: "transparent", borderColor: colors.line, borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: 0, paddingHorizontal: 0, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 10 },
+  fileBadge: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.greenWash },
   folderBadge: { backgroundColor: colors.sand },
   fileBadgeText: { color: colors.greenDark, fontSize: 9, fontWeight: "800" },
   copy: { flex: 1, gap: 4 },
@@ -165,6 +158,4 @@ const styles = StyleSheet.create({
   deleteAction: { paddingHorizontal: 10, paddingVertical: 7, alignItems: "center" },
   deleteText: { color: colors.red, fontSize: 11, fontWeight: "700" },
   state: { alignItems: "center", padding: 24, gap: 10 },
-  back: { backgroundColor: colors.ink, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
-  backText: { color: colors.surface, fontSize: 14, fontWeight: "700" },
 });

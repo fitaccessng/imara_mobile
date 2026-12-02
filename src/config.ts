@@ -11,11 +11,7 @@ const extra = Constants.expoConfig?.extra as AppExtra | undefined;
 
 export const sessionCookieName = extra?.sessionCookieName ?? "imara_session";
 
-if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(sessionCookieName)) {
-  throw new Error("EXPO_PUBLIC_SESSION_COOKIE_NAME is not a valid cookie name.");
-}
-
-export function getApiBaseUrl(): string {
+function getConfiguredApiUrl(): URL {
   const configuredUrl = extra?.apiUrl?.trim();
   if (!configuredUrl) {
     throw new Error("Set EXPO_PUBLIC_API_URL in mobile/.env before connecting to IMARA.");
@@ -35,11 +31,23 @@ export function getApiBaseUrl(): string {
     throw new Error("EXPO_PUBLIC_API_URL must not contain credentials, query parameters, or a fragment.");
   }
 
-  return configuredUrl.replace(/\/+$/, "");
+  return url;
+}
+
+if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(sessionCookieName)) {
+  throw new Error("EXPO_PUBLIC_SESSION_COOKIE_NAME is not a valid cookie name.");
+}
+
+export function getApiBaseUrl(): string {
+  const url = getConfiguredApiUrl();
+  if (Platform.OS === "web" && __DEV__) {
+    return url.pathname.replace(/\/+$/, "");
+  }
+  return url.toString().replace(/\/+$/, "");
 }
 
 export function getApiOrigin(): string {
-  return new URL(getApiBaseUrl()).origin;
+  return getConfiguredApiUrl().origin;
 }
 
 export function getWebBaseUrl(): string {
@@ -63,7 +71,7 @@ export function getWebBaseUrl(): string {
 }
 
 export function getApiSessionStorageKey(): string {
-  const url = new URL(getApiBaseUrl());
+  const url = getConfiguredApiUrl();
   const apiPath = url.pathname.replace(/^\/|\/$/g, "").replace(/\//g, "-");
   return `imara.session.v1.${Platform.OS}.${url.hostname}.${apiPath}`;
 }

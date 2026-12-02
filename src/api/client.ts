@@ -1,4 +1,5 @@
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
 import { getApiBaseUrl, getApiSessionStorageKey, sessionCookieName } from "@/config";
 
@@ -42,11 +43,12 @@ export async function apiRequest<T>(
   }
 
   const baseUrl = getApiBaseUrl();
+  const isWeb = Platform.OS === "web";
   const nativeCookieFlow = options.credentials === "include";
   const publicAuthEndpoint =
     /^\/auth\/(?:login|register|verify-email(?:-code)?|resend-verification|forgot-password|reset-password(?:-code)?)$/.test(path);
   const sessionCookie =
-    nativeCookieFlow || publicAuthEndpoint
+    isWeb || nativeCookieFlow || publicAuthEndpoint
       ? null
       : await SecureStore.getItemAsync(getApiSessionStorageKey());
   const headers = new Headers(options.headers);
@@ -62,7 +64,7 @@ export async function apiRequest<T>(
   try {
     response = await fetch(`${baseUrl}${path}`, {
       ...options,
-      credentials: options.credentials ?? "omit",
+      credentials: options.credentials ?? (isWeb ? "include" : "omit"),
       headers,
     });
   } catch (error) {
@@ -83,10 +85,13 @@ export async function apiRequest<T>(
   let payload: unknown = null;
   if (body) {
     try {
-      payload = JSON.parse(body) as unknown;
+      payload = JSON.parse(body.replace(/^\uFEFF/, "")) as unknown;
     } catch {
       if (response.ok) {
-        throw new Error("The server returned an unreadable response.");
+        const contentType = response.headers.get("content-type") ?? "unknown content type";
+        throw new Error(
+          `IMARA returned an unexpected response (HTTP ${response.status}, ${contentType}).`,
+        );
       }
       payload = body;
     }

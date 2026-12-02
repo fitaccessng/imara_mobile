@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,14 +11,20 @@ import {
   type TextInputProps,
   View,
 } from "react-native";
+import { useState } from "react";
+import { router, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors, typography } from "@/ui/theme";
+import { AppIcon, type IconName } from "@/ui/icons";
+import { colors, controlSize, radii, spacing, typography } from "@/ui/theme";
 
 export function BrandMark() {
   return (
     <View style={styles.brandRow}>
-      <View style={styles.brandMark} accessibilityElementsHidden>
+      <View
+        style={styles.brandMark}
+        {...(Platform.OS === "web" ? {} : { accessibilityElementsHidden: true })}
+      >
         <View style={styles.leafLarge} />
         <View style={styles.leafSmall} />
       </View>
@@ -38,37 +46,42 @@ export function AuthFrame({
   children: ReactNode;
 }) {
   return (
-    <SafeAreaView edges={["top"]} style={styles.safeArea}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView edges={["top"]} className="screen-root bg-imara-canvas">
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={styles.frame}>
-          <View style={styles.topRow}>
-            <BrandMark />
-            <View style={styles.privatePill}>
-              <View style={styles.privateDot} />
-              <Text style={styles.privateText}>PRIVATE BY DESIGN</Text>
+        <ScrollView
+          className="flex-1"
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerClassName="screen-scroll-content"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.frame}>
+            <View style={styles.topRow}>
+              <BrandMark />
+              <View style={styles.privatePill}>
+                <View style={styles.privateDot} />
+                <Text style={styles.privateText}>PRIVATE BY DESIGN</Text>
+              </View>
             </View>
-          </View>
 
-          <View style={styles.hero}>
-            <View style={styles.orbitOuter} />
-            <View style={styles.orbitInner} />
-            <View style={styles.eyebrowWrap}>
-              <View style={styles.eyebrowDot} />
-              <Text style={styles.eyebrow}>{eyebrow}</Text>
+            <View style={styles.hero}>
+                <View style={styles.eyebrowWrap}>
+                <View style={styles.eyebrowDot} />
+                <Text style={styles.eyebrow}>{eyebrow}</Text>
+              </View>
+              <Text style={styles.title}>{title}</Text>
+              <Text style={styles.description}>{description}</Text>
             </View>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.description}>{description}</Text>
+
+            <View style={styles.formCard}>{children}</View>
+
+            <Text style={styles.footer}>Your work and moments, together in one place.</Text>
           </View>
-
-          <View style={styles.formCard}>{children}</View>
-
-          <Text style={styles.footer}>Your work and moments, together in one place.</Text>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -76,19 +89,148 @@ export function AuthFrame({
 export function Field({
   label,
   error,
+  style,
   ...props
 }: TextInputProps & { label: string; error?: string }) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const isPassword = Boolean(props.secureTextEntry);
+
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        {...props}
-        accessibilityLabel={label}
-        placeholderTextColor="#9AA69F"
-        selectionColor={colors.green}
-        style={[styles.input, error ? styles.inputError : null]}
-      />
+      <View style={[styles.inputWrap, error ? styles.inputError : null]}>
+        <TextInput
+          {...props}
+          accessibilityLabel={label}
+          placeholderTextColor="#98A39B"
+          selectionColor={colors.green}
+          secureTextEntry={isPassword && !passwordVisible}
+          style={[styles.input, style]}
+        />
+        {isPassword ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? "Hide password" : "Show password"}
+            accessibilityState={{ selected: passwordVisible }}
+            hitSlop={10}
+            onPress={() => setPasswordVisible((visible) => !visible)}
+            style={styles.passwordToggle}
+          >
+            <Text style={styles.passwordToggleText}>{passwordVisible ? "Hide" : "Show"}</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
+export function PageHeader({
+  title,
+  fallbackHref = "/(app)",
+  onBack,
+  subtitle,
+  eyebrow,
+  icon,
+  action,
+  showBack = true,
+}: {
+  title: string;
+  fallbackHref?: Href;
+  onBack?: () => void;
+  subtitle?: string;
+  eyebrow?: string;
+  icon?: IconName;
+  action?: ReactNode;
+  showBack?: boolean;
+}) {
+  const subtitleIndent = (showBack ? 54 : 0) + (icon ? 44 : 0);
+
+  function goBack() {
+    if (onBack) {
+      onBack();
+    } else if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace(fallbackHref);
+    }
+  }
+
+  return (
+    <View style={styles.pageHeader}>
+      <View style={styles.pageHeaderTop}>
+        {showBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Back from ${title}`}
+            hitSlop={8}
+            onPress={goBack}
+            style={styles.pageHeaderBack}
+          >
+            <AppIcon name="arrow" size={18} color={colors.ink} />
+          </Pressable>
+        ) : null}
+        {icon ? (
+          <View style={styles.pageHeaderIcon}>
+            <AppIcon name={icon} size={18} color={colors.greenDark} />
+          </View>
+        ) : null}
+        <View style={styles.pageHeaderCopy}>
+          {eyebrow ? <Text numberOfLines={1} style={styles.pageHeaderEyebrow}>{eyebrow}</Text> : null}
+          <Text numberOfLines={2} style={styles.pageHeaderTitle}>{title}</Text>
+        </View>
+        {action ? <View style={styles.pageHeaderActions}>{action}</View> : null}
+      </View>
+      {subtitle ? (
+        <Text style={[styles.pageHeaderSubtitle, { paddingLeft: subtitleIndent }]}>
+          {subtitle}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function SectionHeading({
+  title,
+  eyebrow,
+  action,
+}: {
+  title: string;
+  eyebrow?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <View style={styles.sectionHeading}>
+      <View style={styles.sectionHeadingCopy}>
+        {eyebrow ? <Text style={styles.sectionHeadingEyebrow}>{eyebrow}</Text> : null}
+        <Text style={styles.sectionHeadingTitle}>{title}</Text>
+      </View>
+      {action ? <View style={styles.sectionHeadingAction}>{action}</View> : null}
+    </View>
+  );
+}
+
+export function EmptyState({
+  title,
+  description,
+  icon,
+  action,
+}: {
+  title: string;
+  description: string;
+  icon?: IconName;
+  action?: ReactNode;
+}) {
+  return (
+    <View style={styles.emptyState}>
+      {icon ? (
+        <View style={styles.emptyStateIcon}>
+          <AppIcon name={icon} size={22} color={colors.greenDark} />
+        </View>
+      ) : null}
+      <Text style={styles.emptyStateTitle}>{title}</Text>
+      <Text style={styles.emptyStateDescription}>{description}</Text>
+      {action ? <View style={styles.emptyStateAction}>{action}</View> : null}
     </View>
   );
 }
@@ -171,7 +313,7 @@ export function ScreenMessage({
   action?: ReactNode;
 }) {
   return (
-    <SafeAreaView style={styles.messageScreen}>
+    <SafeAreaView className="screen-root items-center justify-start gap-[18px] bg-imara-canvas p-7">
       <BrandMark />
       <Text style={styles.messageTitle}>{title}</Text>
       <Text style={styles.messageBody}>{message}</Text>
@@ -181,20 +323,13 @@ export function ScreenMessage({
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
   frame: {
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 20,
+    paddingHorizontal: spacing.xxl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.lg,
   },
   topRow: {
     flexDirection: "row",
@@ -269,32 +404,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   hero: {
-    position: "relative",
-    overflow: "hidden",
-    minHeight: 218,
+    minHeight: 0,
     justifyContent: "flex-end",
-    paddingTop: 40,
-    paddingBottom: 28,
-  },
-  orbitOuter: {
-    position: "absolute",
-    width: 230,
-    height: 230,
-    borderRadius: 115,
-    borderWidth: 1,
-    borderColor: "#DCE7DA",
-    right: -120,
-    top: 5,
-  },
-  orbitInner: {
-    position: "absolute",
-    width: 164,
-    height: 164,
-    borderRadius: 82,
-    borderWidth: 1,
-    borderColor: "#E3EADD",
-    right: -87,
-    top: 38,
+    paddingTop: spacing.section,
+    paddingBottom: spacing.xxl,
   },
   eyebrowWrap: {
     alignSelf: "flex-start",
@@ -328,13 +441,9 @@ const styles = StyleSheet.create({
   },
   formCard: {
     gap: 16,
-    borderRadius: 24,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: "#E6EBE4",
-    backgroundColor: colors.surface,
-    padding: 21,
-    boxShadow: "0 8px 26px rgba(27, 55, 37, 0.06)",
+    borderRadius: 0,
+    backgroundColor: "transparent",
+    padding: 0,
   },
   field: {
     gap: 8,
@@ -343,30 +452,45 @@ const styles = StyleSheet.create({
     ...typography.label,
   },
   input: {
-    minHeight: 52,
-    borderRadius: 13,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: "#FCFDFB",
-    paddingHorizontal: 15,
+    flex: 1,
+    minHeight: controlSize.field,
+    paddingHorizontal: 14,
     color: colors.text,
     fontSize: 15,
   },
+  inputWrap: {
+    minHeight: controlSize.field + 2,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: "#FFFFFF",
+  },
   inputError: {
     borderColor: colors.red,
+  },
+  passwordToggle: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  passwordToggleText: {
+    color: colors.greenDark,
+    fontSize: 13,
+    fontWeight: "700",
   },
   fieldError: {
     color: colors.red,
     fontSize: 12,
   },
   primaryButton: {
-    minHeight: 54,
+    minHeight: controlSize.button,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    borderRadius: 14,
+    borderRadius: radii.md,
     borderCurve: "continuous",
     backgroundColor: colors.green,
     paddingHorizontal: 18,
@@ -407,7 +531,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   notice: {
-    borderRadius: 12,
+    borderRadius: radii.md,
     borderCurve: "continuous",
     borderWidth: 1,
     paddingHorizontal: 13,
@@ -435,14 +559,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingTop: 20,
   },
-  messageScreen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 18,
-    backgroundColor: colors.background,
-    padding: 28,
-  },
   messageTitle: {
     ...typography.title,
     textAlign: "center",
@@ -453,5 +569,120 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 23,
     textAlign: "center",
+  },
+  pageHeader: {
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  pageHeaderTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  pageHeaderBack: {
+    width: controlSize.minimum,
+    height: controlSize.minimum,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.md,
+    borderCurve: "continuous",
+    backgroundColor: colors.surfaceMuted,
+    transform: [{ rotate: "180deg" }],
+  },
+  pageHeaderIcon: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: colors.greenWash,
+  },
+  pageHeaderCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  pageHeaderEyebrow: {
+    color: colors.greenDark,
+    fontSize: 8,
+    fontWeight: "800",
+    letterSpacing: 1.05,
+  },
+  pageHeaderTitle: {
+    ...typography.pageTitle,
+  },
+  pageHeaderSubtitle: {
+    color: colors.muted,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  pageHeaderActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    flexShrink: 0,
+    alignItems: "center",
+  },
+  sectionHeading: {
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  sectionHeadingCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  sectionHeadingEyebrow: {
+    color: colors.muted,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+  },
+  sectionHeadingTitle: {
+    ...typography.sectionTitle,
+  },
+  sectionHeadingAction: {
+    flexShrink: 0,
+    alignItems: "flex-end",
+  },
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.section,
+  },
+  emptyStateIcon: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.lg,
+    borderCurve: "continuous",
+    backgroundColor: colors.greenWash,
+    marginBottom: spacing.xs,
+  },
+  emptyStateTitle: {
+    color: colors.ink,
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  emptyStateDescription: {
+    maxWidth: 320,
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: "center",
+  },
+  emptyStateAction: {
+    alignItems: "center",
+    marginTop: spacing.sm,
   },
 });

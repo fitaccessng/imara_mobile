@@ -73,13 +73,13 @@ export default function SupportScreen() {
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
       <View style={styles.header}>
         <View style={styles.headerCopy}><Text style={styles.kicker}>HELP & SUPPORT</Text><Text style={styles.title}>Support</Text><Text style={styles.subtitle}>Create and follow account or workspace issues.</Text></View>
-        <Pressable onPress={() => { setError(""); setCreateOpen(true); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>＋ Ticket</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { setError(""); setCreateOpen(true); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>＋ Ticket</Text></Pressable>
       </View>
 
       {!tickets.length ? (
         <View style={styles.empty}><Text style={styles.emptyTitle}>No support tickets</Text><Text style={styles.subtitle}>Create a ticket when you need help.</Text><Pressable onPress={() => setCreateOpen(true)} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Create ticket</Text></Pressable></View>
       ) : tickets.map((item) => (
-        <Pressable key={item.id} onPress={() => { setSelectedId(item.id); setError(""); }} style={[styles.ticketCard, selectedId === item.id ? styles.ticketSelected : null]}>
+      <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: selectedId === item.id }} onPress={() => { setSelectedId(item.id); setError(""); }} style={[styles.ticketCard, selectedId === item.id ? styles.ticketSelected : null]}>
           <View style={styles.ticketCopy}><Text numberOfLines={1} style={styles.ticketTitle}>{item.subject}</Text><Text style={styles.meta}>{item.category.toLowerCase()} · {item.status.replaceAll("_", " ").toLowerCase()}</Text><Text style={styles.meta}>{item.messageCount ?? 0} messages · updated {dateFormat.format(new Date(item.updatedAt))}</Text></View>
         </Pressable>
       ))}
@@ -106,7 +106,7 @@ export default function SupportScreen() {
               <Text style={styles.kicker}>NEW SUPPORT REQUEST</Text><Text style={styles.sheetTitle}>Create ticket</Text>
               <Text style={styles.label}>Subject</Text><TextInput maxLength={160} onChangeText={setSubject} value={subject} placeholder="What do you need help with?" placeholderTextColor={colors.muted} style={styles.input} />
               <Text style={styles.label}>Category</Text>
-              <View style={styles.choiceRow}>{categories.map((item) => <Pressable key={item} onPress={() => setCategory(item)} style={[styles.choice, category === item ? styles.choiceSelected : null]}><Text style={[styles.choiceText, category === item ? styles.choiceTextSelected : null]}>{item.toLowerCase()}</Text></Pressable>)}</View>
+              <View style={styles.choiceRow}>{categories.map((item) => <Pressable key={item} accessibilityRole="radio" accessibilityState={{ selected: category === item }} onPress={() => setCategory(item)} style={[styles.choice, category === item ? styles.choiceSelected : null]}><Text style={[styles.choiceText, category === item ? styles.choiceTextSelected : null]}>{item.toLowerCase()}</Text></Pressable>)}</View>
               <Text style={styles.label}>Describe the issue</Text><TextInput multiline maxLength={5000} onChangeText={setBody} value={body} placeholder="Include useful details" placeholderTextColor={colors.muted} style={[styles.input, styles.replyInput]} />
               {error ? <Text style={styles.error}>{error}</Text> : null}
               <View style={styles.actions}><Pressable onPress={() => setCreateOpen(false)} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Cancel</Text></Pressable><Pressable disabled={create.isPending} onPress={() => { setError(""); create.mutate(); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{create.isPending ? "Creating…" : "Create ticket"}</Text></Pressable></View>
@@ -127,46 +127,46 @@ function message(error: unknown): string {
 }
 
 const styles = StyleSheet.create({
-  page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 18, paddingTop: 16, paddingBottom: 36, gap: 12 },
+  page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 40, gap: 14 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
   headerCopy: { flex: 1, gap: 4 },
-  kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
-  title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" },
-  subtitle: { color: colors.muted, fontSize: 11, lineHeight: 16 },
-  primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, alignItems: "center" },
-  primaryButtonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
-  secondaryButton: { backgroundColor: colors.greenWash, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, alignItems: "center" },
-  secondaryButtonText: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
-  ticketCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.surface, padding: 11 },
+  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.1 },
+  title: { color: colors.ink, fontSize: 30, lineHeight: 37, fontWeight: "700" },
+  subtitle: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  primaryButton: { minHeight: 46, backgroundColor: colors.green, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
+  primaryButtonText: { color: colors.surface, fontSize: 13, fontWeight: "800" },
+  secondaryButton: { minHeight: 44, backgroundColor: colors.greenWash, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
+  secondaryButtonText: { color: colors.greenDark, fontSize: 13, fontWeight: "800" },
+  ticketCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.surface, padding: 14 },
   ticketSelected: { borderColor: colors.green, backgroundColor: colors.greenWash },
   ticketCopy: { gap: 3 },
-  ticketTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
-  meta: { color: colors.muted, fontSize: 8, lineHeight: 13 },
-  empty: { alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, padding: 20 },
-  emptyTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
-  detailCard: { gap: 9, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, padding: 12 },
-  detailTitle: { color: colors.ink, fontSize: 16, fontWeight: "800" },
-  message: { gap: 3, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 },
-  messageAuthor: { color: colors.greenDark, fontSize: 9, fontWeight: "800" },
-  messageBody: { color: colors.text, fontSize: 10, lineHeight: 16 },
-  replyBox: { gap: 7, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9 },
-  success: { color: colors.greenDark, fontSize: 9, fontWeight: "700" },
-  label: { color: colors.ink, fontSize: 10, fontWeight: "800" },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, color: colors.ink, paddingHorizontal: 11, paddingVertical: 10, fontSize: 12 },
-  replyInput: { minHeight: 90, textAlignVertical: "top" },
+  ticketTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
+  meta: { color: colors.muted, fontSize: 11, lineHeight: 16 },
+  empty: { alignItems: "center", gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, padding: 22 },
+  emptyTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
+  detailCard: { gap: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, padding: 16 },
+  detailTitle: { color: colors.ink, fontSize: 19, fontWeight: "800" },
+  message: { gap: 5, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
+  messageAuthor: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
+  messageBody: { color: colors.text, fontSize: 14, lineHeight: 21 },
+  replyBox: { gap: 9, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
+  success: { color: colors.greenDark, fontSize: 13, lineHeight: 19, fontWeight: "700" },
+  label: { color: colors.ink, fontSize: 13, fontWeight: "800" },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface, color: colors.ink, paddingHorizontal: 13, paddingVertical: 11, fontSize: 15 },
+  replyInput: { minHeight: 110, textAlignVertical: "top" },
   choiceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  choice: { borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 7 },
+  choice: { minHeight: 40, justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   choiceSelected: { backgroundColor: colors.greenWash, borderColor: colors.green },
-  choiceText: { color: colors.muted, fontSize: 8, fontWeight: "700" },
+  choiceText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   choiceTextSelected: { color: colors.greenDark },
   actions: { flexDirection: "row", gap: 8 },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(12,31,24,.42)" },
-  sheet: { maxHeight: "88%", backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 9, paddingBottom: 22 },
+  sheet: { maxHeight: "90%", backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 },
   grabber: { width: 40, height: 4, borderRadius: 3, backgroundColor: colors.line, alignSelf: "center", marginBottom: 12 },
-  sheetContent: { gap: 9, paddingBottom: 10 },
-  sheetTitle: { color: colors.ink, fontSize: 22, fontWeight: "800" },
-  error: { color: colors.red, fontSize: 10, lineHeight: 15 },
-  inlineError: { gap: 5, backgroundColor: colors.redWash, borderRadius: 10, padding: 9 },
-  retry: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
+  sheetContent: { gap: 11, paddingBottom: 12 },
+  sheetTitle: { color: colors.ink, fontSize: 24, fontWeight: "800" },
+  error: { color: colors.red, fontSize: 13, lineHeight: 19 },
+  inlineError: { gap: 7, backgroundColor: colors.redWash, borderRadius: 12, padding: 12 },
+  retry: { color: colors.greenDark, fontSize: 13, fontWeight: "800" },
   state: { flex: 1, alignItems: "center", justifyContent: "center", gap: 9, padding: 24 },
 });

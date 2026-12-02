@@ -17,7 +17,9 @@ import {
   type FormResponse,
   type WorkspaceForm,
 } from "@/productivity/api";
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const questionTypes: FormQuestionType[] = ["SHORT_ANSWER", "PARAGRAPH", "EMAIL", "NUMBER", "MULTIPLE_CHOICE", "CHECKBOXES", "FILE_UPLOAD"];
 
@@ -166,7 +168,16 @@ export default function FormsScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-      <View style={styles.header}><View style={styles.headerCopy}><Text style={styles.kicker}>BUSINESS WORKSPACE</Text><Text style={styles.title}>Forms</Text><Text style={styles.subtitle}>Build forms, share a link and collect workspace responses.</Text></View><Pressable onPress={startCreate} style={styles.primary}><Text style={styles.primaryText}>＋ New</Text></Pressable></View>
+      <PageHeader
+        title="Forms"
+        eyebrow="BUSINESS WORKSPACE"
+        subtitle="Build forms, share a link and collect workspace responses."
+        action={
+          <Pressable onPress={startCreate} style={styles.primary}>
+            <Text style={styles.primaryText}>＋ New</Text>
+          </Pressable>
+        }
+      />
       {workspaces.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scopes}>{workspaces.map((workspace) => <Pressable key={workspace.id} onPress={() => { setWorkspaceId(workspace.id); setSelected(null); }} style={[styles.scope, workspace.id === workspaceId && styles.scopeActive]}><Text style={[styles.scopeText, workspace.id === workspaceId && styles.scopeTextActive]}>{workspace.name}</Text></Pressable>)}</ScrollView> : null}
       {forms.length ? forms.map((form) => <View key={form.id} style={styles.card}>
         <Pressable onPress={() => setSelected(form)}><Text style={styles.cardTitle}>{form.title}</Text><Text style={styles.meta}>{form.schema.questions.length} questions · {form.responseCount} responses · {form.shareActive ? "Shared" : "Draft"}</Text>{form.description ? <Text style={styles.body}>{form.description}</Text> : null}</Pressable>
@@ -175,9 +186,9 @@ export default function FormsScreen() {
       {selected && !open ? <View style={styles.card}><Text style={styles.cardTitle}>Responses · {currentForm?.title ?? selected.title}</Text>{responsesQuery.isPending ? <ActivityIndicator color={colors.green} /> : responsesQuery.isError ? <Text style={styles.error}>{message(responsesQuery.error)}</Text> : (responsesQuery.data ?? []).length ? (responsesQuery.data ?? []).map((response: FormResponse) => <View key={response.id} style={styles.response}><Text style={styles.responseName}>{response.respondentName}</Text><Text style={styles.meta}>{response.respondentEmail} · {dateLabel(response.submittedAt)}</Text>{selected.schema.questions.map((question) => <Text key={question.id} style={styles.body}>{question.prompt}: {answerLabel(response.answers[question.id])}</Text>)}</View>) : <Text style={styles.meta}>No responses submitted yet.</Text>}</View> : null}
       {error && !open ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
-      <Modal animationType="slide" transparent visible={open} onRequestClose={() => setOpen(false)}>
-        <View style={styles.backdrop}><View style={styles.sheet}><View style={styles.grabber} /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetContent}>
-          <Text style={styles.kicker}>FORM BUILDER</Text><Text style={styles.sheetTitle}>{editing ? "Edit form" : "Create a form"}</Text>
+      <Modal animationType="slide" transparent={false} visible={open} onRequestClose={() => setOpen(false)}>
+        <SafeAreaView style={styles.backdrop} edges={["top", "bottom"]}><View style={styles.sheet}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetContent}>
+          <View style={styles.sheetHeader}><View><Text style={styles.kicker}>FORM BUILDER</Text><Text style={styles.sheetTitle}>{editing ? "Edit form" : "Create a form"}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Cancel and close form editor" onPress={() => setOpen(false)} style={styles.closeButton}><Text style={styles.closeGlyph}>×</Text></Pressable></View>
           <Text style={styles.label}>Title</Text><TextInput maxLength={160} value={title} onChangeText={setTitle} style={styles.input} placeholder="Form title" />
           <Text style={styles.label}>Description</Text><TextInput multiline maxLength={1000} value={description} onChangeText={setDescription} style={[styles.input, styles.multilineShort]} placeholder="What is this form for?" />
           {questions.map((question, index) => <View key={question.id} style={styles.questionCard}><View style={styles.questionHeading}><Text style={styles.label}>Question {index + 1}</Text><Pressable onPress={() => setQuestions((current) => current.filter((_, itemIndex) => itemIndex !== index))}><Text style={styles.deleteText}>Remove</Text></Pressable></View>
@@ -189,7 +200,7 @@ export default function FormsScreen() {
           <Pressable onPress={() => setQuestions((current) => [...current, freshQuestion(current.length)])} style={styles.secondary}><Text style={styles.secondaryText}>＋ Add question</Text></Pressable>
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           <View style={styles.actions}><Pressable onPress={() => setOpen(false)} style={styles.secondary}><Text style={styles.secondaryText}>Cancel</Text></Pressable><Pressable disabled={save.isPending} onPress={() => { setError(""); save.mutate(); }} style={styles.primary}><Text style={styles.primaryText}>{save.isPending ? "Saving…" : "Save form"}</Text></Pressable></View>
-        </ScrollView></View></View>
+        </ScrollView></View></SafeAreaView>
       </Modal>
     </ScrollView>
   );
@@ -216,41 +227,43 @@ const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 18, paddingTop: 16, paddingBottom: 36, gap: 12 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
   headerCopy: { flex: 1, gap: 4 },
-  kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
+  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.1 },
   title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" },
-  subtitle: { color: colors.muted, fontSize: 11, lineHeight: 16 },
-  primary: { backgroundColor: colors.green, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, alignItems: "center" },
-  primaryText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
-  secondary: { backgroundColor: colors.greenWash, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, alignItems: "center" },
-  secondaryText: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
+  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  primary: { minHeight: 44, backgroundColor: colors.green, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
+  primaryText: { color: colors.surface, fontSize: 12, fontWeight: "800" },
+  secondary: { minHeight: 44, backgroundColor: colors.greenWash, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
+  secondaryText: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
   scopes: { flexDirection: "row", gap: 7, paddingVertical: 2 },
   scope: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   scopeActive: { borderColor: colors.green, backgroundColor: colors.greenWash },
-  scopeText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  scopeText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   scopeTextActive: { color: colors.greenDark },
-  card: { borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.surface, padding: 11, gap: 8 },
-  cardTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
-  body: { color: colors.text, fontSize: 10, lineHeight: 15 },
-  meta: { color: colors.muted, fontSize: 8, lineHeight: 13 },
+  card: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: 0, backgroundColor: "transparent", paddingHorizontal: 0, paddingVertical: 13, gap: 10 },
+  cardTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
+  body: { color: colors.text, fontSize: 12, lineHeight: 18 },
+  meta: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 3 },
   delete: { backgroundColor: colors.redWash, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7 },
-  deleteText: { color: colors.red, fontSize: 8, fontWeight: "800" },
-  empty: { alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, padding: 20 },
+  deleteText: { color: colors.red, fontSize: 11, fontWeight: "800" },
+  empty: { alignItems: "center", gap: 8, borderWidth: 0, borderColor: colors.line, borderRadius: 0, backgroundColor: "transparent", paddingVertical: 18 },
   response: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, gap: 4 },
-  responseName: { color: colors.ink, fontSize: 11, fontWeight: "800" },
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(12,31,24,.42)" },
-  sheet: { maxHeight: "92%", backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 9, paddingBottom: 22 },
-  grabber: { width: 40, height: 4, borderRadius: 3, backgroundColor: colors.line, alignSelf: "center", marginBottom: 12 },
-  sheetContent: { gap: 9, paddingBottom: 12 },
+  responseName: { color: colors.ink, fontSize: 13, fontWeight: "800" },
+  backdrop: { flex: 1, backgroundColor: colors.background },
+  sheet: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 18, paddingTop: 9, paddingBottom: 12 },
+  sheetContent: { flexGrow: 1, gap: 9, paddingBottom: 12 },
+  sheetHeader: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 4 },
+  closeButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
+  closeGlyph: { color: colors.ink, fontSize: 27, lineHeight: 31, fontWeight: "400" },
   sheetTitle: { color: colors.ink, fontSize: 22, fontWeight: "800" },
-  label: { color: colors.ink, fontSize: 10, fontWeight: "800" },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, color: colors.ink, paddingHorizontal: 11, paddingVertical: 10, fontSize: 12 },
+  label: { color: colors.ink, fontSize: 12, fontWeight: "800" },
+  input: { minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, color: colors.ink, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14 },
   multilineShort: { minHeight: 60, textAlignVertical: "top" },
-  questionCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 9, gap: 8 },
+  questionCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 13, gap: 10 },
   questionHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   requiredRow: { flexDirection: "row", alignItems: "center", gap: 7, minHeight: 30 },
   checkmark: { color: colors.greenDark, fontSize: 14, fontWeight: "800" },
-  error: { color: colors.red, fontSize: 10, lineHeight: 15 },
-  retry: { color: colors.greenDark, fontSize: 10, fontWeight: "800" },
+  error: { color: colors.red, fontSize: 12, lineHeight: 18 },
+  retry: { color: colors.greenDark, fontSize: 12, fontWeight: "800" },
   state: { flex: 1, alignItems: "center", justifyContent: "center", gap: 9, padding: 24 },
 });

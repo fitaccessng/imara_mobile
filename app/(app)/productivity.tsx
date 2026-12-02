@@ -28,9 +28,11 @@ export default function ProductivityScreen() {
       <View style={styles.grid}>
         {toolCards.map((card) => (
           <Link key={card.title} href={card.route as any} asChild>
-            <Pressable style={styles.card}>
-              <Text style={styles.cardTitle}>{card.title}</Text>
-              <Text style={styles.cardDetail}>{card.detail}</Text>
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.card, pressed ? styles.cardPressed : null]}>
+              <View style={styles.cardCopy}>
+                <Text style={styles.cardTitle}>{card.title}</Text>
+                <Text style={styles.cardDetail}>{card.detail}</Text>
+              </View>
               <Text style={styles.cardArrow}>›</Text>
             </Pressable>
           </Link>
@@ -92,13 +94,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
+    minHeight: 88,
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.surface,
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 18,
-    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 14,
   },
+  cardPressed: { backgroundColor: colors.greenWash, borderColor: colors.green },
+  cardCopy: { flex: 1, gap: 5 },
   cardTitle: {
     color: colors.ink,
     fontSize: 18,
@@ -113,6 +121,5 @@ const styles = StyleSheet.create({
     color: colors.greenDark,
     fontSize: 22,
     fontWeight: "700",
-    alignSelf: "flex-end",
   },
 });

@@ -4,6 +4,7 @@ import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { PageHeader } from "@/ui/components";
 import { colors } from "@/ui/theme";
 
 export default function DocumentToolsScreen() {
@@ -50,11 +51,15 @@ export default function DocumentToolsScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-      <View style={styles.header}><Text style={styles.kicker}>DOCUMENT TOOLS</Text><Text style={styles.title}>Local conversion</Text><Text style={styles.subtitle}>Nothing is uploaded. Supported native conversion stays on this device.</Text></View>
+      <PageHeader
+        title="Local conversion"
+        eyebrow="DOCUMENT TOOLS"
+        subtitle="Nothing is uploaded. Supported native conversion stays on this device."
+      />
       <Text style={styles.label}>Conversion direction</Text>
       <View style={styles.grid}>
         {(["images-pdf", "pdf-images", "docx-pdf", "pdf-docx"] as const).map((item) => (
-          <Pressable key={item} onPress={() => { setMode(item); setError(""); setSuccess(""); }} style={[styles.modeCard, mode === item ? styles.modeSelected : null]}>
+          <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: mode === item }} onPress={() => { setMode(item); setError(""); setSuccess(""); }} style={[styles.modeCard, mode === item ? styles.modeSelected : null]}>
             <Text style={[styles.modeTitle, mode === item ? styles.modeTitleSelected : null]}>{modeLabel(item)}</Text><Text style={styles.modeDetail}>{modeDetail(item)}</Text>
           </Pressable>
         ))}
@@ -75,6 +80,6 @@ function modeDetail(mode: "images-pdf" | "pdf-images" | "docx-pdf" | "pdf-docx")
 }
 
 const styles = StyleSheet.create({
-  page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 18, paddingTop: 16, paddingBottom: 36, gap: 12 },
-  header: { gap: 4 }, kicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 }, title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "700" }, subtitle: { color: colors.muted, fontSize: 11, lineHeight: 16 }, label: { color: colors.ink, fontSize: 10, fontWeight: "800", marginTop: 2 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 7 }, modeCard: { width: "48%", minHeight: 82, gap: 5, borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.surface, padding: 11 }, modeSelected: { borderColor: colors.green, backgroundColor: colors.greenWash }, modeTitle: { color: colors.ink, fontSize: 11, fontWeight: "800" }, modeTitleSelected: { color: colors.greenDark }, modeDetail: { color: colors.muted, fontSize: 8, lineHeight: 13 }, notice: { gap: 5, borderRadius: 12, backgroundColor: colors.greenWash, padding: 12 }, noticeTitle: { color: colors.ink, fontSize: 11, fontWeight: "800" }, noticeText: { color: colors.muted, fontSize: 9, lineHeight: 15 }, primaryButton: { backgroundColor: colors.green, borderRadius: 10, paddingVertical: 12, alignItems: "center" }, primaryButtonText: { color: colors.surface, fontSize: 11, fontWeight: "800" }, disabled: { opacity: 0.55 }, error: { color: colors.red, backgroundColor: colors.redWash, borderRadius: 9, padding: 9, fontSize: 10 }, success: { color: colors.greenDark, backgroundColor: colors.greenWash, borderRadius: 9, padding: 9, fontSize: 10, fontWeight: "700" },
+  page: { width: "100%", maxWidth: 650, alignSelf: "center", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40, gap: 14 },
+  header: { gap: 5 }, kicker: { color: colors.greenDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.1 }, title: { color: colors.ink, fontSize: 29, lineHeight: 35, fontWeight: "700" }, subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 }, label: { color: colors.ink, fontSize: 13, fontWeight: "800", marginTop: 3 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, modeCard: { flexGrow: 1, flexBasis: "45%", minHeight: 96, gap: 7, justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 15, backgroundColor: colors.surface, padding: 14 }, modeSelected: { borderColor: colors.green, backgroundColor: colors.greenWash }, modeTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" }, modeTitleSelected: { color: colors.greenDark }, modeDetail: { color: colors.muted, fontSize: 12, lineHeight: 17 }, notice: { gap: 7, borderRadius: 14, backgroundColor: colors.greenWash, padding: 14 }, noticeTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" }, noticeText: { color: colors.muted, fontSize: 13, lineHeight: 19 }, primaryButton: { minHeight: 46, backgroundColor: colors.green, borderRadius: 12, paddingVertical: 13, alignItems: "center", justifyContent: "center" }, primaryButtonText: { color: colors.surface, fontSize: 14, fontWeight: "800" }, disabled: { opacity: 0.55 }, error: { color: colors.red, backgroundColor: colors.redWash, borderRadius: 10, padding: 11, fontSize: 13 }, success: { color: colors.greenDark, backgroundColor: colors.greenWash, borderRadius: 10, padding: 11, fontSize: 13, fontWeight: "700" },
 });

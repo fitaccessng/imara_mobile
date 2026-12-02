@@ -8,6 +8,17 @@ and the linked route components.
 portal, including aliases, redirects, wrappers, and catch-all routes. This is
 not a count of unique screens: several routes intentionally share one page.
 
+**Implementation update:** 2026-11-24. The mobile redesign now has five primary
+tabs, first-run onboarding, a live-data home dashboard, and shared back/title
+headers adopted across the principal personal and workspace screens. The
+workspace overview no longer shows sample metrics or activity; recent activity
+uses the existing workspace API and is requested only for owners/admins.
+Announcements and notifications show unread state and support pull-to-refresh.
+TypeScript checks, all 37 mobile tests, Android export and release APK build
+passed. No Android device was attached, and no live-account or iOS device test
+was performed. Feature parity remains partial and must not be inferred from
+route presence.
+
 ## Protected change boundary
 
 - All implementation work stays in `mobile/`.
@@ -69,15 +80,16 @@ automated or end-to-end coverage has verified the feature.
 
 | Website page / feature | Website route | Mobile screen | API dependency | Implementation status | Test status | Outstanding issues |
 | --- | --- | --- | --- | --- | --- | --- |
-| Dashboard overview | `/dashboard`, `/dashboard/storage` | `/(app)` | `GET /dashboard/summary`, `/subscription` | Implemented | Contract test; live account pending | Live file/folder counts and recent items from server; remaining calendar/subscription edge verification |
+| Dashboard overview | `/dashboard`, `/dashboard/storage` | `/(app)` | `GET /dashboard/summary`, `/subscription` | Partial | TypeScript, 37 mobile tests, Android export/release build; live account/device pending | Dashboard shows server-returned storage, recent activity and announcements; validate with live account and on device |
 | Personal file browser | `/files`, `/my-files`, `/all-files`, `/folders` | `/(app)/files` | `/files`, `/folders`, upload/download | Partial | File API tests; build passed | Personal file rename/move endpoints do not exist; upload progress/multi-select incomplete |
 | Folder route/redirect | `/folders/:folderId` | `/(app)/files?folderId=…` | `GET /files?folderId=…` | Partial | Not tested | Verify deep-link state restoration |
 | Search | `/search` | `/(app)/file-search` | `GET /search` | Partial | File API tests; build passed | Compare filters/sorting with website |
 | Smart file library | `/smart-files` | `/(app)/smart-files` | `/files/smart-library`, `/files/duplicates`, organization | Partial | File API tests; build passed | Complete website actions; no duplicate-delete API |
 | Favourites | `/favorites`, `/starred` | `/(app)/file-favorites` | `/files/favorites`, `/folders/favorites` | Partial | File API tests; build passed | Verify all item actions and sorting |
 | Recycle bin | `/trash` | `/(app)/file-trash` | `/files/trash`, restore, permanent delete | Partial | File API tests; build passed | Folder trash is not exposed |
-| Notifications | `/notifications` | `/(app)/notifications` | `/notifications`, mark-read | Integrated | Existing tests/build; live account pending | Device and server behavior verification |
-| Personal calendar | `/calendar` | `/(app)/calendar` | `/calendar/events` | Implemented | 33 mobile tests passed; Android/iOS Expo exports passed | Live agenda, month navigation, create/edit/delete, reminders and event details; verify on device |
+| Notifications | `/notifications` | `/(app)/notifications` | `/notifications`, mark-read | Integrated | TypeScript, 37 mobile tests, Android export/release build; live account/device pending | Verify mark-read behavior and workspace notification permissions on device |
+| Announcements | `/announcements` | `/(app)/announcements` | `/announcements`, `/announcements/:id/read` | Partial | TypeScript, 37 mobile tests, Android export/release build; live account/device pending | Live list, full announcement content, unread state, mark-read and pull-to-refresh; verify audience visibility with live accounts |
+| Personal calendar | `/calendar` | `/(app)/calendar` | `/calendar/events` | Integrated | TypeScript, 37 mobile tests, Android export/release build; no device test | Validate live agenda, month navigation, create/edit/delete, reminders and event details on device |
 | Document Studio | `/documents` | `/(app)/documents` | `/documents`, responses, share | Implemented | API contract pending; live response pending | Create/list/share/revoke/delete and response retrieval; detailed form/editor parity remains |
 | Notes | `/notes` | `/(app)/notes` | `/notes` | Implemented | API contract pending; live CRUD pending | Search/create/edit/delete |
 | Document tools | `/document-tools` | `/(app)/document-tools` | Local Images-to-PDF; no server conversion API | Implemented/Partial | 37 tests; Android/iOS Expo exports | Images-to-PDF works locally; PDF/image and DOCX/PDF preserve-layout conversions remain unsupported pending a verified engine |
