@@ -60,7 +60,7 @@ export default function ResetPasswordScreen() {
   const [complete, setComplete] = useState(false);
   const [loading, setLoading] = useState(false);
   const passwordRequirements = [
-    { label: "At least 12 characters", met: password.length >= 12 },
+    { label: "At least 8 characters", met: password.length >= 8 },
     { label: "Include a number", met: /\d/.test(password) },
     { label: "Include a special character", met: /[^A-Za-z0-9\s]/.test(password) },
   ];
@@ -89,8 +89,8 @@ export default function ResetPasswordScreen() {
       setError("Enter a valid email address.");
       return;
     }
-    if (password.length < 12 || password.length > 128) {
-      setError("Use a password between 12 and 128 characters.");
+    if (password.length < 8 || password.length > 128) {
+      setError("Use a password between 8 and 128 characters.");
       return;
     }
     if (password !== confirmPassword) {

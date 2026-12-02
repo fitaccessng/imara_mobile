@@ -93,12 +93,12 @@ export default function RegisterScreen({
       return;
     }
     if (
-      password.length < 6 ||
+      password.length < 8 ||
       password.length > 128 ||
       !/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])/.test(password)
     ) {
       setError(
-        "Use 6–128 characters, including uppercase and lowercase letters, a number, and a symbol.",
+        "Use 8–128 characters, including uppercase and lowercase letters, a number, and a symbol.",
       );
       return;
     }
