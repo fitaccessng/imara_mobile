@@ -1,14 +1,24 @@
 import "../global.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import * as Notifications from "expo-notifications";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useAuthStore } from "@/auth/auth-store";
 import { colors } from "@/ui/theme";
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,10 +31,35 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   const initialize = useAuthStore((state) => state.initialize);
+  const router = useRouter();
+  const handledNotificationIds = useRef(new Set<string>());
 
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    function openAnnouncement(response: Notifications.NotificationResponse): void {
+      const { notification } = response;
+      const data = notification.request.content.data;
+      if (data?.type !== "PLATFORM_ANNOUNCEMENT") return;
+      const id = notification.request.identifier;
+      if (handledNotificationIds.current.has(id)) return;
+      handledNotificationIds.current.add(id);
+      router.push("/(app)/announcements");
+    }
+
+    const subscription = Notifications.addNotificationResponseReceivedListener(openAnnouncement);
+    void Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (response) openAnnouncement(response);
+      })
+      .catch((error: unknown) => {
+        console.warn("Could not read the initial notification response.", error);
+      });
+
+    return () => subscription.remove();
+  }, [router]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>

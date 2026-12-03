@@ -1,5 +1,6 @@
 import { apiRequest } from "@/api/client";
 import { persistSessionFromNativeCookieJar } from "@/auth/session";
+import { unregisterCurrentDeviceForPush } from "@/communications/push";
 
 export interface User {
   id: string;
@@ -79,5 +80,6 @@ export async function getCurrentUser(): Promise<User> {
 }
 
 export async function signOut(): Promise<void> {
+  await unregisterCurrentDeviceForPush();
   await apiRequest<void>("/auth/logout", { method: "POST" });
 }

@@ -18,6 +18,30 @@ export interface AnnouncementItem {
   createdAt: string;
 }
 
+export interface RegisteredPushDevice {
+  id: string;
+  platform: string;
+  createdAt: string;
+  updatedAt: string;
+  deliveryEnabled: boolean;
+}
+
+export function registerPushDevice(
+  token: string,
+  platform: "IOS" | "ANDROID",
+): Promise<RegisteredPushDevice> {
+  return apiRequest<RegisteredPushDevice>("/notifications/push-devices", {
+    method: "POST",
+    body: JSON.stringify({ token, platform }),
+  });
+}
+
+export function unregisterPushDevice(deviceId: string): Promise<void> {
+  return apiRequest<void>(`/notifications/push-devices/${encodeURIComponent(deviceId)}`, {
+    method: "DELETE",
+  });
+}
+
 export interface WorkspaceSubscriptionLifecycle {
   state: "ACTIVE" | "GRACE" | "RESTRICTED" | "FREE";
   plan: "FREE" | "PRO" | "BUSINESS";

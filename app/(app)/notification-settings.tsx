@@ -1,10 +1,12 @@
 import * as Notifications from "expo-notifications";
+import { Platform } from "react-native";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Notice } from "@/ui/components";
 import { colors } from "@/ui/theme";
+import { registerCurrentDeviceForPush } from "@/communications/push";
 
 export default function NotificationSettingsScreen() {
   const [permission, setPermission] = useState<boolean | null>(null);
@@ -15,6 +17,12 @@ export default function NotificationSettingsScreen() {
   async function refreshPermission(): Promise<void> {
     const result = await Notifications.getPermissionsAsync();
     setPermission(result.granted);
+    if (result.granted && Platform.OS !== "web") {
+      const deliveryEnabled = await registerCurrentDeviceForPush();
+      setMessage(deliveryEnabled
+        ? "This device is registered to receive IMARA announcement pushes."
+        : "This device is registered, but IMARA announcement push delivery is not configured yet.");
+    }
   }
 
   useEffect(() => {
@@ -30,11 +38,18 @@ export default function NotificationSettingsScreen() {
     try {
       const result = await Notifications.requestPermissionsAsync();
       setPermission(result.granted);
-      setMessage(
-        result.granted
-          ? "This device allows notifications. Remote IMARA push delivery still requires backend device registration."
-          : "Permission was not granted. You can enable it later in device settings.",
-      );
+      if (result.granted && Platform.OS !== "web") {
+        const deliveryEnabled = await registerCurrentDeviceForPush();
+        setMessage(deliveryEnabled
+          ? "This device is registered to receive IMARA announcement pushes."
+          : "This device is registered, but IMARA announcement push delivery is not configured yet.");
+      } else {
+        setMessage(
+          result.granted
+            ? "Push notifications are available in the iOS and Android apps."
+            : "Permission was not granted. You can enable it later in device settings.",
+        );
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not request notification permission.");
     } finally {
