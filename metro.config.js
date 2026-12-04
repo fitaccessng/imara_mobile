@@ -1,9 +1,9 @@
-const { getDefaultConfig } = require("expo/metro-config");
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const { withNativeWind } = require("nativewind/metro");
 const http = require("node:http");
 const https = require("node:https");
 
-const config = getDefaultConfig(__dirname);
+const config = getSentryExpoConfig(__dirname);
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL;
 
 if (configuredApiUrl) {

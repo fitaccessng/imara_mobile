@@ -2,7 +2,7 @@ import { useNetInfo } from "@react-native-community/netinfo";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { File } from "expo-file-system";
 import { useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ApiError, apiRequest } from "@/api/client";
 import { useAuthStore } from "@/auth/auth-store";
@@ -39,9 +39,33 @@ export default function ScanScreen() {
       try {
         const form = new FormData();
         form.append("file", new File(scan.uri), scan.fileName);
-        await apiRequest("/files/scan", { method: "POST", body: form });
+        const uploadedFile = await apiRequest<{ id: string }>("/files/scan", { method: "POST", body: form });
+        let ocrWarning = "";
+        if (Platform.OS !== "web") {
+          setMessage("Scan uploaded. Recognising text…");
+          try {
+            const { default: TextRecognition } = await import("@react-native-ml-kit/text-recognition");
+            const result = await TextRecognition.recognize(scan.uri);
+            const text = result.text.trim();
+            if (!text) throw new Error("No readable text was found. Try a clearer image or better lighting.");
+            if (text.length > 100_000) throw new Error("The recognised text is too long to save for search.");
+            await apiRequest(`/files/${uploadedFile.id}/ocr-text`, {
+              method: "PUT",
+              body: JSON.stringify({ text }),
+            });
+          } catch (caught) {
+            ocrWarning = caught instanceof Error ? caught.message : "Text recognition could not be completed.";
+          }
+        }
         await removePendingScan(scan);
-        setMessage("Scan uploaded to your personal IMARA files.");
+        if (ocrWarning) {
+          setError(ocrWarning);
+          setMessage("Scan uploaded to your personal IMARA files, but OCR could not be completed.");
+        } else {
+          setMessage(Platform.OS === "web"
+            ? "Scan uploaded to your personal IMARA files. Use the web scanner for OCR."
+            : "Scan uploaded and searchable with OCR.");
+        }
       } catch (caught) {
         if (caught instanceof ApiError && caught.status === 0) {
           setMessage("Connection dropped. The scan is saved locally and can be uploaded from Offline support.");

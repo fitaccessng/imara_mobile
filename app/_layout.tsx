@@ -1,6 +1,8 @@
+import "../sentry";
 import "../global.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as Sentry from "@sentry/react-native";
 import * as Notifications from "expo-notifications";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -29,7 +31,7 @@ const queryClient = new QueryClient({
   },
 });
 
-export default function RootLayout() {
+function RootLayout() {
   const initialize = useAuthStore((state) => state.initialize);
   const router = useRouter();
   const handledNotificationIds = useRef(new Set<string>());
@@ -94,3 +96,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default Sentry.wrap(RootLayout);

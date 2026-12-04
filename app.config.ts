@@ -1,4 +1,5 @@
 import type { ExpoConfig } from "expo/config";
+import { withSentry } from "@sentry/react-native/expo";
 
 const config: ExpoConfig = {
   name: "IMARA",
@@ -100,6 +101,9 @@ const config: ExpoConfig = {
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
     webUrl: process.env.EXPO_PUBLIC_WEB_URL,
+    sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+    sentryEnvironment: process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT,
+    sentryRelease: process.env.EXPO_PUBLIC_SENTRY_RELEASE,
     sessionCookieName: process.env.EXPO_PUBLIC_SESSION_COOKIE_NAME ?? "imara_session",
     eas: {
       projectId: process.env.EAS_PROJECT_ID,
@@ -107,4 +111,8 @@ const config: ExpoConfig = {
   },
 };
 
-export default config;
+export default withSentry(config, {
+  url: "https://sentry.io/",
+  organization: "imara-wz",
+  project: "imara-mobile",
+});
