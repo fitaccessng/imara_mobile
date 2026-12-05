@@ -107,7 +107,11 @@ export default function FormsScreen() {
     mutationFn: (id: string) => shareWorkspaceForm(workspaceId!, id),
     onSuccess: async ({ token }) => {
       const webUrl = Constants.expoConfig?.extra?.webUrl;
-      const link = `${typeof webUrl === "string" ? webUrl.replace(/\/$/, "") : "https://useimara.space"}/form/${token}`;
+      const baseUrl = new URL(typeof webUrl === "string" ? webUrl : "https://www.useimara.space");
+      if (baseUrl.hostname === "useimara.space") {
+        baseUrl.hostname = "www.useimara.space";
+      }
+      const link = `${baseUrl.toString().replace(/\/+$/, "")}/form/${token}`;
       try {
         await Share.share({ message: link, url: link, title: "IMARA form link" });
       } catch (cause) {

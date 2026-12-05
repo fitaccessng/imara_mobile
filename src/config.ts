@@ -67,7 +67,10 @@ export function getWebBaseUrl(): string {
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("EXPO_PUBLIC_WEB_URL must not contain credentials, query parameters, or a fragment.");
   }
-  return configuredUrl.replace(/\/+$/, "");
+  if (url.hostname === "useimara.space") {
+    url.hostname = "www.useimara.space";
+  }
+  return url.toString().replace(/\/+$/, "");
 }
 
 export function getApiSessionStorageKey(): string {
