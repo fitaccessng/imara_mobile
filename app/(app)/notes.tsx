@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { ExpoSpeechRecognitionModule, type ExpoSpeechRecognitionOptions } from "expo-speech-recognition";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { createNote, deleteNote, getNotes, updateNote, type Note } from "@/notes/api";
 import { appendDictationTranscript, bestDictationTranscript, dictationContext } from "@/notes/dictation";
+import { noteHtmlToText, prepareNoteBodyForSave } from "@/notes/content";
 import { getPersonalFiles, getWorkspaceFileListing, type PersonalFile, type WorkspaceFile } from "@/files/api";
 import { getWorkspaces } from "@/communications/api";
 import { PageHeader } from "@/ui/components";
@@ -14,6 +16,7 @@ import { colors } from "@/ui/theme";
 export default function NotesScreen() {
   const route = useLocalSearchParams<{ workspaceId?: string }>();
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Note | null>(null);
@@ -88,9 +91,10 @@ export default function NotesScreen() {
     mutationFn: () => {
       if (!title.trim()) throw new Error("Add a note title.");
       if (!body.trim()) throw new Error("Add note content.");
+      const savedBody = prepareNoteBodyForSave(body, selected?.body);
       return selected
-        ? updateNote(selected.id, { title: title.trim(), body: body.trim(), fileIds }, workspaceId ?? undefined)
-        : createNote(title.trim(), body.trim(), fileIds, workspaceId ?? undefined);
+        ? updateNote(selected.id, { title: title.trim(), body: savedBody, fileIds }, workspaceId ?? undefined)
+        : createNote(title.trim(), savedBody, fileIds, workspaceId ?? undefined);
     },
     onSuccess: async () => {
       setOpen(false);
@@ -133,7 +137,7 @@ export default function NotesScreen() {
   function openEdit(note: Note) {
     setSelected(note);
     setTitle(note.title);
-    setBody(note.body);
+    setBody(noteHtmlToText(note.body));
     setFileIds(note.attachments.map(({ fileId }) => fileId));
     setError("");
     setOpen(true);
@@ -236,22 +240,44 @@ export default function NotesScreen() {
         <View style={styles.empty}><Text style={styles.emptyTitle}>No notes yet</Text><Text style={styles.subtitle}>Create a note for this workspace.</Text><Pressable onPress={openCreate} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Create note</Text></Pressable></View>
       ) : notes.map((note) => (
         <Pressable key={note.id} onPress={() => openEdit(note)} style={styles.noteCard}>
-          <View style={styles.noteCopy}><Text numberOfLines={1} style={styles.noteTitle}>{note.title}</Text><Text numberOfLines={3} style={styles.noteBody}>{note.body}</Text>{note.attachments.length > 0 ? <Text style={styles.meta}>{note.attachments.length} attached document{note.attachments.length === 1 ? "" : "s"}</Text> : null}<Text style={styles.meta}>Updated {dateFormat.format(new Date(note.updatedAt))}</Text></View>
+          <View style={styles.noteCopy}><Text numberOfLines={1} style={styles.noteTitle}>{note.title}</Text><Text numberOfLines={3} style={styles.noteBody}>{noteHtmlToText(note.body)}</Text>{note.attachments.length > 0 ? <Text style={styles.meta}>{note.attachments.length} attached document{note.attachments.length === 1 ? "" : "s"}</Text> : null}<Text style={styles.meta}>Updated {dateFormat.format(new Date(note.updatedAt))}</Text></View>
           <Pressable onPress={() => confirmDelete(note)} style={styles.deleteButton}><Text style={styles.deleteText}>Delete</Text></Pressable>
         </Pressable>
       ))}
 
       <Modal animationType="slide" transparent onRequestClose={closeEditor} visible={open}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.sheet}>
-            <View style={styles.grabber} />
-            <ScrollView contentContainerStyle={styles.sheetContent}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.keyboardAvoider}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+              <View style={styles.grabber} />
+              <ScrollView
+                automaticallyAdjustKeyboardInsets
+                contentContainerStyle={styles.sheetContent}
+                keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+                keyboardShouldPersistTaps="handled"
+              >
               <Text style={styles.kicker}>{workspaceId ? "SHARED WORKSPACE NOTE" : "PRIVATE NOTE"}</Text>
               <Text style={styles.sheetTitle}>{selected ? "Edit note" : "New note"}</Text>
               <Text style={styles.label}>Title</Text>
-              <TextInput autoFocus maxLength={120} onChangeText={setTitle} value={title} placeholder="Note title" placeholderTextColor={colors.muted} style={styles.input} />
+              <TextInput maxLength={120} onChangeText={setTitle} value={title} placeholder="Note title" placeholderTextColor={colors.muted} style={styles.input} />
               <Text style={styles.label}>Content</Text>
-              <TextInput multiline maxLength={20000} onChangeText={setBody} value={body} placeholder="Write here" placeholderTextColor={colors.muted} style={[styles.input, styles.textarea]} />
+              <TextInput
+                maxLength={20000}
+                multiline
+                onChangeText={setBody}
+                scrollEnabled
+                textAlignVertical="top"
+                value={body}
+                placeholder="Write here"
+                placeholderTextColor={colors.muted}
+                style={[styles.input, styles.textarea]}
+              />
+              {selected && /<[^>]+>/.test(selected.body) && body !== noteHtmlToText(selected.body)
+                ? <Text style={styles.meta}>Editing this formatted note on mobile will replace its rich formatting with plain paragraphs.</Text>
+                : null}
               <Pressable onPress={() => void toggleDictation()} style={[styles.secondaryButton, dictating && styles.stopButton]}><Text style={[styles.secondaryButtonText, dictating && styles.stopText]}>{dictating ? "■ Stop dictation" : "🎙 Dictate on this device"}</Text></Pressable>
               <Text accessibilityLiveRegion="polite" style={styles.meta}>{dictating ? `Listening${dictationPreview ? `: ${dictationPreview}` : "…"}` : "On-device transcription; live preview appears while you speak."}</Text>
               {dictationError ? <Text accessibilityRole="alert" style={styles.error}>{dictationError}</Text> : null}
@@ -262,9 +288,10 @@ export default function NotesScreen() {
                 <Pressable onPress={closeEditor} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Cancel</Text></Pressable>
                 <Pressable disabled={save.isPending} onPress={() => { setError(""); save.mutate(); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{save.isPending ? "Saving…" : "Save note"}</Text></Pressable>
               </View>
-            </ScrollView>
+              </ScrollView>
+            </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScrollView>
   );
@@ -322,6 +349,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(12,31,24,.42)" },
   sheet: { maxHeight: "88%", backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
+  keyboardAvoider: { flex: 1 },
   grabber: { width: 40, height: 4, borderRadius: 3, backgroundColor: colors.line, alignSelf: "center", marginBottom: 12 },
   sheetContent: { gap: 11, paddingBottom: 12 },
   sheetTitle: { color: colors.ink, fontSize: 24, fontWeight: "800" },
