@@ -52,6 +52,7 @@ const pageSections: { title: string; pages: { label: string; route: Href; descri
       { label: "Subscription Plans", route: "/(app)/billing", description: "Choose or change your plan." },
       { label: "Billing", route: "/(app)/billing", description: "Payments and subscription details." },
       { label: "Storage Management", route: "/(app)/storage" },
+      { label: "Device Backup", route: "/(app)/device-backup" as Href, description: "Back up photos, videos and selected documents." },
     ],
   },
   {

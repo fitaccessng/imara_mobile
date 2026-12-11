@@ -45,6 +45,7 @@ const config: ExpoConfig = {
         cameraPermission: "Allow IMARA to scan documents you choose to upload.",
       },
     ],
+    "expo-background-task",
     [
       "expo-local-authentication",
       {
@@ -66,9 +67,20 @@ const config: ExpoConfig = {
     bundleIdentifier: "space.useimara.mobile",
     supportsTablet: true,
     associatedDomains: ["applinks:www.useimara.space", "applinks:useimara.space"],
+    infoPlist: {
+      NSPhotoLibraryUsageDescription:
+        "Allow IMARA to back up the photos and videos you choose to your IMARA account.",
+      UIBackgroundModes: ["processing"],
+      BGTaskSchedulerPermittedIdentifiers: ["com.expo.modules.backgroundtask.processing"],
+    },
   },
   android: {
     package: "space.useimara.mobile",
+    permissions: [
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.READ_MEDIA_VIDEO",
+      "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+    ],
     adaptiveIcon: {
       foregroundImage: "./assets/images/imara-symbol.png",
       backgroundColor: "#EFF7F0",

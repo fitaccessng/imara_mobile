@@ -1,4 +1,10 @@
 import * as SecureStore from "expo-secure-store";
+import {
+  File,
+  UploadType,
+  type NetworkTaskSessionType,
+  type UploadProgress,
+} from "expo-file-system";
 import { Platform } from "react-native";
 
 import { getApiBaseUrl, getApiSessionStorageKey, sessionCookieName } from "@/config";
@@ -101,5 +107,56 @@ export async function apiRequest<T>(
     throw new ApiError(safeMessage(payload, response.status), response.status);
   }
 
+  return payload as T;
+}
+
+export async function uploadFileWithProgress<T>(
+  path: string,
+  fileUri: string,
+  options: {
+    fileField?: string;
+    mimeType: string;
+    parameters?: Record<string, string>;
+    onProgress?: (progress: UploadProgress) => void;
+    signal?: AbortSignal;
+    sessionType?: NetworkTaskSessionType;
+  },
+): Promise<T> {
+  if (!path.startsWith("/") || path.startsWith("//")) {
+    throw new Error("API paths must be relative to the configured IMARA API.");
+  }
+  if (Platform.OS === "web") {
+    throw new Error("Device backup uploads are available in the IMARA mobile app.");
+  }
+
+  const sessionCookie = await SecureStore.getItemAsync(getApiSessionStorageKey());
+  const headers: Record<string, string> = {};
+  if (sessionCookie) headers.Cookie = `${sessionCookieName}=${sessionCookie}`;
+
+  const task = new File(fileUri).createUploadTask(`${getApiBaseUrl()}${path}`, {
+    uploadType: UploadType.MULTIPART,
+    fieldName: options.fileField ?? "file",
+    mimeType: options.mimeType,
+    parameters: options.parameters,
+    headers,
+    onProgress: options.onProgress,
+    signal: options.signal,
+    sessionType: options.sessionType,
+  });
+  const response = await task.uploadAsync();
+  let payload: unknown = null;
+  if (response.body) {
+    try {
+      payload = JSON.parse(response.body.replace(/^\uFEFF/, "")) as unknown;
+    } catch {
+      if (response.status >= 200 && response.status < 300) {
+        throw new Error(`IMARA returned an unexpected upload response (HTTP ${response.status}).`);
+      }
+      payload = response.body;
+    }
+  }
+  if (response.status < 200 || response.status >= 300) {
+    throw new ApiError(safeMessage(payload, response.status), response.status);
+  }
   return payload as T;
 }

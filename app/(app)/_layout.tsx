@@ -120,6 +120,7 @@ export default function AppLayout() {
       <Tabs.Screen name="file-search" options={{ tabBarItemStyle: styles.hiddenTab }} />
       <Tabs.Screen name="smart-files" options={{ tabBarItemStyle: styles.hiddenTab }} />
       <Tabs.Screen name="storage" options={{ tabBarItemStyle: styles.hiddenTab }} />
+      <Tabs.Screen name="device-backup" options={{ tabBarItemStyle: styles.hiddenTab }} />
       <Tabs.Screen name="scan" options={{ tabBarItemStyle: styles.hiddenTab }} />
       <Tabs.Screen name="documents" options={{ tabBarItemStyle: styles.hiddenTab }} />
       <Tabs.Screen name="document-tools" options={{ tabBarItemStyle: styles.hiddenTab }} />

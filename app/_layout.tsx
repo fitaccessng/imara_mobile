@@ -1,5 +1,6 @@
 import "../sentry";
 import "../global.css";
+import "@/backup/background-task";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as Sentry from "@sentry/react-native";
